@@ -1,19 +1,126 @@
-import { useState, useRef } from 'react';
-import { Download, Sparkles, Smartphone, LayoutTemplate, Share2, Camera, Send } from 'lucide-react';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import {
+  Download,
+  Sparkles,
+  Smartphone,
+  LayoutTemplate,
+  Share2,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Sticker,
+} from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { formatDate } from '../constants';
 import Stamp from '../components/Stamp';
+import SharePolaroidCanvas from '../components/SharePolaroidCanvas';
+import ShareStickerLayer, { StickerArtwork } from '../components/ShareStickerLayer';
+
+const STICKER_PRESETS = [
+  { id: 'latte', kind: 'latte', title: 'Latte' },
+  { id: 'croissant', kind: 'croissant', title: 'Croissant' },
+  { id: 'cake', kind: 'cake', title: 'Cake' },
+  { id: 'bean', kind: 'bean', title: 'Coffee Bean' },
+  { id: 'heart', kind: 'heart', title: 'Heart' },
+  { id: 'star', kind: 'star', title: 'Star' },
+  { id: 'sparkle', kind: 'sparkle', title: 'Sparkle' },
+  { id: 'ribbon', kind: 'ribbon', title: 'Ribbon' },
+];
+
+const DEFAULT_PHOTO_OFFSETS = {
+  single: [{ x: 0, y: 0, rot: 1 }],
+  duo: [
+    { x: -34, y: -12, rot: -6 },
+    { x: 36, y: 18, rot: 5 },
+  ],
+  trio: [
+    { x: -42, y: -24, rot: -7 },
+    { x: 40, y: -6, rot: 6 },
+    { x: -6, y: 34, rot: -2 },
+  ],
+};
+
+function getEntryPhotos(entry) {
+  if (!entry) return [];
+  if (Array.isArray(entry.photos) && entry.photos.length > 0) {
+    return entry.photos.filter(Boolean);
+  }
+  if (Array.isArray(entry.photo_urls) && entry.photo_urls.length > 0) {
+    return entry.photo_urls.filter(Boolean);
+  }
+  return entry.photo_url ? [entry.photo_url] : [];
+}
 
 export default function ShareStudio({ entries, user }) {
   const [selectedEntryId, setSelectedEntryId] = useState(entries[0]?.id || '');
   const [cardTheme, setCardTheme] = useState('stamp'); // 'stamp' | 'polaroid' | 'receipt'
   const [template, setTemplate] = useState('story'); // 'story' (9:16) | 'square' (1:1)
+  const [photoLayout, setPhotoLayout] = useState('single'); // 'single' | 'duo' | 'trio'
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const [photoOffsets, setPhotoOffsets] = useState(DEFAULT_PHOTO_OFFSETS);
+  const [stickers, setStickers] = useState([]);
   const [exporting, setExporting] = useState(false);
+
   const cardRef = useRef(null);
 
   const selected = entries.find((e) => String(e.id) === String(selectedEntryId)) || entries[0];
   const explorerName = user?.user_metadata?.explorer_name || 'ishi';
   const activeSocial = explorerName;
+
+  const entryPhotos = useMemo(() => getEntryPhotos(selected), [selected]);
+  const photoCount = entryPhotos.length;
+
+  useEffect(() => {
+    setPhotoIdx(0);
+    setPhotoOffsets(DEFAULT_PHOTO_OFFSETS);
+    setStickers([]);
+  }, [selected?.id]);
+
+  useEffect(() => {
+    if (photoIdx >= photoCount) {
+      setPhotoIdx(0);
+    }
+    if (photoCount < 3 && photoLayout === 'trio') {
+      setPhotoLayout(photoCount === 2 ? 'duo' : 'single');
+    } else if (photoCount < 2 && photoLayout === 'duo') {
+      setPhotoLayout('single');
+    }
+  }, [photoIdx, photoCount, photoLayout]);
+
+  const nextPhoto = () => {
+    if (photoCount > 1) {
+      setPhotoIdx((prev) => (prev + 1) % photoCount);
+    }
+  };
+
+  const prevPhoto = () => {
+    if (photoCount > 1) {
+      setPhotoIdx((prev) => (prev - 1 + photoCount) % photoCount);
+    }
+  };
+
+  const handleResetCustomization = () => {
+    setPhotoOffsets(DEFAULT_PHOTO_OFFSETS);
+    setStickers([]);
+  };
+
+  const handleAddSticker = (preset) => {
+    const id = `${preset.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const jitterX = Math.round((Math.random() - 0.5) * 90);
+    const jitterY = Math.round((Math.random() - 0.5) * 90);
+    const rot = Math.round((Math.random() - 0.5) * 22);
+
+    setStickers((prev) => [
+      ...prev,
+      {
+        id,
+        kind: preset.kind,
+        x: jitterX,
+        y: jitterY,
+        rot,
+      },
+    ]);
+  };
 
   const handleDownload = async () => {
     if (!cardRef.current) return null;
@@ -181,13 +288,17 @@ export default function ShareStudio({ entries, user }) {
 
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Left: Preview Canvas */}
-        <div className="flex items-center justify-center rounded-2xl border-4 border-espresso bg-espresso/10 p-6 lg:col-span-2">
+        <div className="flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border-4 border-espresso bg-espresso/10 p-4 sm:p-6 lg:col-span-2">
           <div
             ref={cardRef}
-            className={`relative overflow-hidden border-4 border-espresso p-8 shadow-2xl transition-all duration-300 flex flex-col justify-between ${
+            className={`relative w-full overflow-hidden border-4 border-espresso p-5 sm:p-8 shadow-2xl transition-all duration-300 flex flex-col justify-between ${
               template === 'story'
-                ? cardTheme === 'receipt' ? 'w-[320px] h-[568px]' : 'w-[360px] h-[640px]'
-                : cardTheme === 'receipt' ? 'w-[380px] h-[380px]' : 'w-[450px] h-[450px]'
+                ? cardTheme === 'receipt'
+                  ? 'max-w-[320px] aspect-[9/16]'
+                  : 'max-w-[360px] aspect-[9/16]'
+                : cardTheme === 'receipt'
+                ? 'max-w-[380px] aspect-square'
+                : 'max-w-[450px] aspect-square'
             }`}
             style={
               cardTheme === 'receipt'
@@ -242,35 +353,18 @@ export default function ShareStudio({ entries, user }) {
 
             {/* 2. POLAROID THEME */}
             {cardTheme === 'polaroid' && selected && (
-              <>
-                <div className="flex items-center justify-between border-b border-vintage/60 pb-3 font-type text-xs text-mocha">
-                  <span className="font-display font-bold tracking-wider text-espresso flex items-center gap-1">
-                    <Sparkles className="h-3.5 w-3.5 text-sakura" /> CAFESTAMP MEMORY
-                  </span>
-                  <span>@{activeSocial}</span>
-                </div>
-
-                <div className="my-auto polaroid mx-auto w-full max-w-[260px] rotate-1 bg-white p-3 pb-4 shadow-lg border border-espresso/20">
-                  <div className={`w-full overflow-hidden bg-[#f5f0eb] ${template === 'story' ? 'aspect-[4/5]' : 'aspect-square'}`}>
-                    {selected.photo_url ? (
-                      <img src={selected.photo_url} alt={cafeDisplay} className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center text-mocha">
-                        <Camera className="h-10 w-10" strokeWidth={1.5} />
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <span className="font-display font-bold text-sm text-espresso">{cafeDisplay}</span>
-                    <span className="text-[10px] text-mocha">{formatDate(selected.visit_date)}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-vintage/60 pt-3 font-type text-[11px] text-mocha">
-                  <span>{'★'.repeat(selected.rating || 5)}</span>
-                  <span className="font-bold text-espresso">#CafeStampJourney</span>
-                </div>
-              </>
+              <SharePolaroidCanvas
+                entry={selected}
+                photos={entryPhotos}
+                photoIdx={photoIdx}
+                photoLayout={photoLayout}
+                photoOffsets={photoOffsets}
+                setPhotoOffsets={setPhotoOffsets}
+                onNextPhoto={nextPhoto}
+                template={template}
+                activeSocial={activeSocial}
+                cafeDisplay={cafeDisplay}
+              />
             )}
 
             {/* 3. CAFE RECEIPT THEME */}
@@ -393,6 +487,103 @@ export default function ShareStudio({ entries, user }) {
                 />
               </div>
             )}
+
+            {/* Custom Stickers Layer */}
+            <ShareStickerLayer stickers={stickers} setStickers={setStickers} />
+          </div>
+
+          {/* Customization Controls Below Preview */}
+          <div className="mt-4 flex w-full max-w-lg flex-wrap items-center justify-center gap-2 rounded-xl border border-vintage bg-[#fdfbf7] px-3 py-2.5 font-type text-xs text-espresso shadow-xs">
+            {cardTheme === 'polaroid' && photoCount > 1 && (
+              <>
+                <div className="inline-flex rounded-lg border border-vintage bg-white p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setPhotoLayout('single')}
+                    className={`rounded px-2 py-1 text-[11px] font-bold ${
+                      photoLayout === 'single' ? 'bg-espresso text-parchment' : 'text-roast hover:bg-mist'
+                    }`}
+                  >
+                    Single
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPhotoLayout('duo')}
+                    className={`rounded px-2 py-1 text-[11px] font-bold ${
+                      photoLayout === 'duo' ? 'bg-espresso text-parchment' : 'text-roast hover:bg-mist'
+                    }`}
+                  >
+                    Duo
+                  </button>
+                  {photoCount >= 3 && (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoLayout('trio')}
+                      className={`rounded px-2 py-1 text-[11px] font-bold ${
+                        photoLayout === 'trio' ? 'bg-espresso text-parchment' : 'text-roast hover:bg-mist'
+                      }`}
+                    >
+                      Trio
+                    </button>
+                  )}
+                </div>
+
+                <div className="inline-flex items-center gap-1 rounded-lg border border-vintage bg-white px-1.5 py-0.5">
+                  <button
+                    type="button"
+                    onClick={prevPhoto}
+                    aria-label="Previous photo"
+                    className="rounded p-1 text-roast hover:bg-mist hover:text-espresso"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="px-1 text-[11px] font-bold">
+                    {photoIdx + 1}/{photoCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={nextPhoto}
+                    aria-label="Next photo"
+                    className="rounded p-1 text-roast hover:bg-mist hover:text-espresso"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </>
+            )}
+
+            <div className="flex w-full flex-col gap-2 border-t border-vintage/60 pt-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-mocha">
+                  <Sticker className="h-3.5 w-3.5 text-sakura" /> Stickers
+                </span>
+
+                {(stickers.length > 0 || cardTheme === 'polaroid') && (
+                  <button
+                    type="button"
+                    onClick={handleResetCustomization}
+                    title="Reset photo positions and stickers"
+                    className="inline-flex shrink-0 items-center gap-1 rounded border border-vintage bg-paper px-2 py-1 text-[11px] font-bold text-roast hover:bg-mist hover:text-espresso"
+                  >
+                    <RotateCcw className="h-3 w-3" /> Reset
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {STICKER_PRESETS.map((preset) => (
+                  <button
+                    type="button"
+                    key={preset.id}
+                    onClick={() => handleAddSticker(preset)}
+                    title={`Add ${preset.title} sticker`}
+                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-vintage bg-white hover:border-sakura hover:bg-blush/40 transition-colors"
+                  >
+                    <StickerArtwork kind={preset.kind} className="h-6 w-6" />
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 

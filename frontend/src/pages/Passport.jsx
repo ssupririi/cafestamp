@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Heart, ImageOff, Plus, Receipt, Star, Trash2, User, Pencil, ChevronLeft, ChevronRight, Search, Filter, BookOpen, FileText } from 'lucide-react';
+import { Heart, Plus, Receipt, Star, Trash2, User, Pencil, ChevronLeft, ChevronRight, Search, Filter, BookOpen, FileText } from 'lucide-react';
 import Stamp from '../components/Stamp';
+import PolaroidStack from '../components/PolaroidStack';
 import { BeanRating, Bean } from '../components/Bean';
-import { ITEM_ICONS, ITEM_TYPES, formatDate } from '../constants';
+import { ITEM_TYPES, formatDate } from '../constants';
 import ReceiptModal from '../components/ReceiptModal';
 import EditEntryModal from '../components/EditEntryModal';
 import { motion } from 'motion/react';
@@ -12,22 +13,6 @@ function Pill({ children }) {
     <span className="rounded-full border border-vintage bg-blush/50 px-2.5 py-0.5 text-xs text-roast">
       {children}
     </span>
-  );
-}
-
-function Photo({ entry }) {
-  const [failed, setFailed] = useState(false);
-  const Icon = ITEM_ICONS[entry.item_type] || ITEM_ICONS.Coffee;
-  if (!entry.photo_url || failed) {
-    return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-mist text-latte">
-        {entry.photo_url ? <ImageOff className="h-8 w-8" /> : <Icon className="h-10 w-10" />}
-        <span className="text-xs">{entry.photo_url ? 'Photo unavailable' : 'No photo yet'}</span>
-      </div>
-    );
-  }
-  return (
-    <img src={entry.photo_url} alt={`${entry.item_type} at ${entry.cafes?.name}`} onError={() => setFailed(true)} className="h-full w-full object-cover" />
   );
 }
 
@@ -277,20 +262,16 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
             <h2 className="font-display text-2xl font-bold text-espresso">Entry details</h2>
 
             {selected ? (
-              <article className="mt-4 flex flex-1 flex-col">
-                <div className="polaroid mx-auto w-full max-w-xs -rotate-2 bg-white p-3 pb-4 shadow-sm">
-                  <div className="aspect-square w-full overflow-hidden"><Photo entry={selected} /></div>
-                  <p className="mt-3 font-type text-sm font-bold text-espresso">{selected.cafes?.name}</p>
-                  <p className="font-type text-xs text-mocha">{formatDate(selected.visit_date)}</p>
-                </div>
+              <article className="mt-4 flex min-w-0 flex-1 flex-col">
+                <PolaroidStack entry={selected} />
 
                 <div className="mt-5 space-y-3 text-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 sm:gap-3">
                       <span className="font-display font-bold text-espresso">Rating</span>
-                      <BeanRating value={selected.rating || 0} />
+                      <BeanRating value={selected.rating || 0} size={16} />
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => setEditingEntry(selected)}

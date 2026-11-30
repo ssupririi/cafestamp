@@ -23,7 +23,7 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '25mb' }));
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
@@ -39,6 +39,43 @@ const supabaseAuthClient = createClient(supabaseUrl, supabaseAnonKey);
 
 // Admin client for secure database operations
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+function normalizePhotos(body = {}) {
+  const raw = Array.isArray(body.photos)
+    ? body.photos
+    : Array.isArray(body.photo_urls)
+      ? body.photo_urls
+      : typeof body.photo_url === 'string' && body.photo_url.trim()
+        ? [body.photo_url.trim()]
+        : [];
+
+  return raw
+    .map((item) => (typeof item === 'string' ? item.trim() : ''))
+    .filter(Boolean);
+}
+
+function resolvePhotoUrl(body = {}, photos = []) {
+  if (typeof body.photo_url === 'string' && body.photo_url.trim()) {
+    return body.photo_url.trim();
+  }
+  return photos[0] || '';
+}
+
+function formatEntry(row) {
+  if (!row) return row;
+  const photos =
+    Array.isArray(row.photos) && row.photos.length > 0
+      ? row.photos
+      : row.photo_url
+        ? [row.photo_url]
+        : [];
+
+  return {
+    ...row,
+    photos,
+    photo_url: row.photo_url || photos[0] || '',
+  };
+}
 
 // Auth Middleware: Extracts and verifies user from Bearer token
 async function requireAuth(req, res, next) {
@@ -78,6 +115,7 @@ app.get('/api/entries', requireAuth, async (req, res) => {
         price,
         tasting_notes,
         photo_url,
+        photos,
         created_at,
         cafes ( id, name, neighborhood ),
         entry_tags ( id, tag_name )
@@ -86,7 +124,7 @@ app.get('/api/entries', requireAuth, async (req, res) => {
       .order('visit_date', { ascending: false });
 
     if (error) throw error;
-    res.json(data);
+    res.json((data || []).map(formatEntry));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -95,11 +133,14 @@ app.get('/api/entries', requireAuth, async (req, res) => {
 // POST a new entry and its tags for the authenticated user
 app.post('/api/entries', requireAuth, async (req, res) => {
   try {
-    const { cafe_name, neighborhood, visit_date, item_type, rating, price, tasting_notes, photo_url, tags } = req.body;
+    const { cafe_name, neighborhood, visit_date, item_type, rating, price, tasting_notes, tags } = req.body;
 
     if (!cafe_name || !visit_date) {
       return res.status(400).json({ error: 'Cafe name and visit date are required.' });
     }
+
+    const photos = normalizePhotos(req.body);
+    const photoUrl = resolvePhotoUrl(req.body, photos);
 
     let cafeId;
     const { data: existingCafes } = await supabase
@@ -129,7 +170,8 @@ app.post('/api/entries', requireAuth, async (req, res) => {
         item_type: item_type || 'Coffee',
         rating: rating || 5,
         tasting_notes: tasting_notes || '',
-        photo_url: photo_url || '',
+        photo_url: photoUrl,
+        photos,
         price: price !== null && price !== undefined && price !== '' ? parseFloat(price) : null,
       }])
       .select()
@@ -143,7 +185,7 @@ app.post('/api/entries', requireAuth, async (req, res) => {
       if (tagErr) throw tagErr;
     }
 
-    res.status(201).json(entry);
+    res.status(201).json(formatEntry(entry));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -153,11 +195,14 @@ app.post('/api/entries', requireAuth, async (req, res) => {
 app.put('/api/entries/:id', requireAuth, async (req, res) => {
   try {
     const entryId = req.params.id;
-    const { cafe_name, neighborhood, visit_date, item_type, rating, price, tasting_notes, photo_url, tags } = req.body;
+    const { cafe_name, neighborhood, visit_date, item_type, rating, price, tasting_notes, tags } = req.body;
 
     if (!cafe_name || !visit_date) {
       return res.status(400).json({ error: 'Cafe name and visit date are required.' });
     }
+
+    const photos = normalizePhotos(req.body);
+    const photoUrl = resolvePhotoUrl(req.body, photos);
 
     const { data: target } = await supabase
       .from('entries')
@@ -197,7 +242,8 @@ app.put('/api/entries/:id', requireAuth, async (req, res) => {
         item_type: item_type || 'Coffee',
         rating: rating || 5,
         tasting_notes: tasting_notes || '',
-        photo_url: photo_url || '',
+        photo_url: photoUrl,
+        photos,
         price: price !== null && price !== undefined && price !== '' ? parseFloat(price) : null,
       })
       .eq('id', entryId)
@@ -213,7 +259,7 @@ app.put('/api/entries/:id', requireAuth, async (req, res) => {
       if (tagErr) throw tagErr;
     }
 
-    res.json(updatedEntry);
+    res.json(formatEntry(updatedEntry));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

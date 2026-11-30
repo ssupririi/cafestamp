@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Stamp from './Stamp';
 import { BeanRating } from './Bean';
@@ -6,10 +6,30 @@ import { toDateKey, formatDate } from '../constants';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+function useDesktopStampSize() {
+  const getSize = () => {
+    if (typeof window === 'undefined') return 28;
+    if (window.innerWidth >= 1024) return 56;
+    if (window.innerWidth >= 640) return 44;
+    return 28;
+  };
+
+  const [size, setSize] = useState(getSize);
+
+  useEffect(() => {
+    const onResize = () => setSize(getSize());
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  return size;
+}
+
 export default function CalendarView({ entries }) {
   const today = new Date();
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedKey, setSelectedKey] = useState(null);
+  const stampSize = useDesktopStampSize();
 
   const byDate = useMemo(() => {
     const map = {};
@@ -46,11 +66,11 @@ export default function CalendarView({ entries }) {
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-7 gap-1 text-center font-type text-xs text-mocha">
+        <div className="mt-5 grid grid-cols-7 gap-1 sm:gap-1.5 text-center font-type text-xs text-mocha">
           {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
         </div>
 
-        <div className="mt-2 grid grid-cols-7 gap-1">
+        <div className="mt-2 grid grid-cols-7 gap-1 sm:gap-1.5">
           {cells.map((day, i) => {
             if (!day) return <div key={`b${i}`} />;
             const key = toDateKey(new Date(year, month, day));
@@ -63,16 +83,16 @@ export default function CalendarView({ entries }) {
                 type="button"
                 onClick={() => setSelectedKey(key)}
                 aria-label={`${formatDate(key)}${list ? `, ${list.length} visit${list.length > 1 ? 's' : ''}` : ''}`}
-                className={`relative flex aspect-square flex-col items-center justify-start rounded-md border p-1 text-xs transition-colors ${
+                className={`relative flex aspect-square min-w-0 w-full flex-col items-center justify-start overflow-hidden rounded-md border p-1 sm:p-1.5 text-xs sm:text-sm transition-colors ${
                   isSelected ? 'border-sakura bg-blush/50' : 'border-vintage/70 bg-paper/70 hover:border-gold'
                 }`}
               >
-                <span className={`font-type ${isToday ? 'rounded-full bg-espresso px-1.5 text-parchment' : 'text-roast'}`}>{day}</span>
+                <span className={`shrink-0 font-type leading-none ${isToday ? 'rounded-full bg-espresso px-1.5 py-0.5 text-parchment' : 'text-roast'}`}>{day}</span>
                 {list && (
-                  <span className="mt-0.5 flex flex-1 items-center justify-center">
-                    <Stamp entry={list[0]} size={34} />
+                  <span className="mt-0.5 sm:mt-1 flex min-h-0 flex-1 items-center justify-center">
+                    <Stamp entry={list[0]} size={stampSize} />
                     {list.length > 1 && (
-                      <span className="absolute bottom-0.5 right-0.5 rounded-full bg-sakura px-1 text-[10px] font-bold text-espresso">{list.length}</span>
+                      <span className="absolute bottom-1 right-1 rounded-full bg-sakura px-1.5 py-0.5 text-[10px] sm:text-xs font-bold leading-none text-espresso">{list.length}</span>
                     )}
                   </span>
                 )}

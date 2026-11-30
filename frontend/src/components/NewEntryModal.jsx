@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { X, Plus, Upload, Check } from 'lucide-react';
+import { X, Plus, Upload } from 'lucide-react';
 import { ITEM_TYPES, FLAVOR_TAGS, toDateKey } from '../constants';
 import { Bean } from './Bean';
 
@@ -41,7 +41,7 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
   const [rating, setRating] = useState(5);
   const [price, setPrice] = useState('');
   const [tastingNotes, setTastingNotes] = useState('');
-  const [photoUrl, setPhotoUrl] = useState('');
+  const [photos, setPhotos] = useState([]);
   const [selectedTags, setSelectedTags] = useState([]);
   const [customTagInput, setCustomTagInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -66,11 +66,23 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
     }
   };
 
+  const addFiles = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const compressed = await Promise.all(files.map((file) => compressVisitPhoto(file)));
+    const valid = compressed.filter(Boolean);
+    if (valid.length) {
+      setPhotos((prev) => [...prev, ...valid]);
+    }
+  };
+
   const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const compressed = await compressVisitPhoto(file);
-    if (compressed) setPhotoUrl(compressed);
+    await addFiles(e.target.files);
+    e.target.value = '';
+  };
+
+  const removePhoto = (indexToRemove) => {
+    setPhotos((prev) => prev.filter((_, idx) => idx !== indexToRemove));
   };
 
   const handleSubmit = async (e) => {
@@ -87,7 +99,8 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
         rating,
         price: price === '' ? null : Number(price),
         tasting_notes: tastingNotes.trim(),
-        photo_url: photoUrl.trim(),
+        photo_url: photos[0] || '',
+        photos,
         tags: selectedTags,
       });
       setCafeName('');
@@ -97,7 +110,7 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
       setRating(5);
       setPrice('');
       setTastingNotes('');
-      setPhotoUrl('');
+      setPhotos([]);
       setSelectedTags([]);
       setCustomTagInput('');
       onClose();
@@ -112,7 +125,6 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/45 p-3 sm:p-4 backdrop-blur-xs">
-      {/* Added max-h-[90vh] and overflow-y-auto so small screens can scroll cleanly */}
       <div className="relative flex w-full max-w-lg max-h-[90vh] flex-col overflow-y-auto rounded-2xl border-4 border-espresso bg-[#fdfbf7] p-4 sm:p-5 text-espresso shadow-2xl">
         {/* Header */}
         <div className="mb-3 flex items-center justify-between border-b border-espresso/20 pb-2.5">
@@ -261,9 +273,15 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
           </div>
 
           <div>
-            <label className="block font-bold text-espresso mb-1">Visit Photo</label>
+            <div className="mb-1 flex items-center justify-between">
+              <label className="block font-bold text-espresso">Visit Photos</label>
+              {photos.length > 0 && (
+                <span className="text-[10px] font-bold text-mocha">{photos.length} selected</span>
+              )}
+            </div>
             <input
               type="file"
+              multiple
               ref={fileInputRef}
               onChange={handleFileChange}
               accept="image/*"
@@ -274,29 +292,34 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
               onDragOver={(e) => e.preventDefault()}
               onDrop={async (e) => {
                 e.preventDefault();
-                const file = e.dataTransfer.files?.[0];
-                if (file) {
-                  const compressed = await compressVisitPhoto(file);
-                  if (compressed) setPhotoUrl(compressed);
-                }
+                await addFiles(e.dataTransfer.files);
               }}
               className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-vintage bg-white p-3 text-center cursor-pointer hover:border-sakura transition-colors"
             >
-              {photoUrl ? (
-                <div className="flex items-center gap-2 text-emerald-700 font-bold py-1">
-                  <Check className="h-4 w-4" />
-                  <span>Photo ready! Click to replace</span>
-                </div>
-              ) : (
-                <>
-                  <Upload className="h-4 w-4 text-mocha mb-0.5" />
-                  <p className="text-xs text-roast">
-                    Drag & drop your photo here, or <span className="font-bold text-espresso underline">browse</span>
-                  </p>
-                  <p className="text-[10px] text-latte mt-0.5">Supports PNG, JPG, WebM</p>
-                </>
-              )}
+              <Upload className="h-4 w-4 text-mocha mb-0.5" />
+              <p className="text-xs text-roast">
+                Drag & drop photos here, or <span className="font-bold text-espresso underline">browse</span>
+              </p>
+              <p className="text-[10px] text-latte mt-0.5">Select multiple photos for your Polaroid stack</p>
             </div>
+
+            {photos.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {photos.map((src, idx) => (
+                  <div key={idx} className="relative h-14 w-14 overflow-hidden rounded border border-vintage bg-white p-0.5 shadow-2xs">
+                    <img src={src} alt={`Preview ${idx + 1}`} className="h-full w-full object-cover rounded-[2px]" />
+                    <button
+                      type="button"
+                      onClick={() => removePhoto(idx)}
+                      aria-label={`Remove photo ${idx + 1}`}
+                      className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-espresso/85 text-parchment hover:bg-espresso"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>

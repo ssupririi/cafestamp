@@ -174,17 +174,17 @@ export default function Explore({ entries = [], onNew }) {
                 No cafés match your current filters. Try clearing your search or area filter.
               </div>
             ) : (
-              <ul className="space-y-3 max-h-[600px] overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-espresso/30">
+              <ul className="space-y-3 max-h-[600px] overflow-y-auto px-0.5 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-espresso/30">
                 {filteredCafes.map((cafe) => {
                   const isFocused = focusedCafe?.name === cafe.name;
                   return (
-                    <li key={cafe.name}>
+                    <li key={cafe.name} className="w-full">
                       <div
                         onClick={() => setActiveCafeName(cafe.name)}
                         role="button"
                         tabIndex={0}
                         onKeyDown={(e) => e.key === 'Enter' && setActiveCafeName(cafe.name)}
-                        className={`flex cursor-pointer items-center justify-between gap-4 rounded-xl border-2 p-4 transition-all ${
+                        className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-2 p-4 transition-all ${
                           isFocused
                             ? 'border-espresso bg-blush/40 shadow-md'
                             : 'border-vintage bg-white hover:border-sakura'

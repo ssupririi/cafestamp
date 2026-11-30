@@ -137,17 +137,6 @@ export default function App() {
         )}
       </main>
 
-      {(view === 'calendar' || view === 'explore') && (
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          aria-label="Log new visit"
-          className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-espresso text-parchment shadow-lg hover:bg-roast"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
-      )}
-
       <NewEntryModal open={modalOpen} onClose={() => setModalOpen(false)} onCreate={handleCreate} />
 
       <AccountSettingsModal
