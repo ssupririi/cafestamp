@@ -1,15 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Coffee, Compass, KeyRound, Mail, User } from 'lucide-react';
 import { supabase } from '../services/supabase';
 
-export default function AuthPage() {
-  const [isSignUp, setIsSignUp] = useState(false);
+export default function AuthPage({ initialMode = 'login', isModal = false }) {
+  const [isSignUp, setIsSignUp] = useState(initialMode === 'signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [explorerName, setExplorerName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    setIsSignUp(initialMode === 'signup');
+    setError('');
+    setMessage('');
+  }, [initialMode]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -44,119 +50,163 @@ export default function AuthPage() {
     }
   };
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-12">
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border-4 border-espresso bg-espresso p-2.5 shadow-2xl">
-        <div className="book-page rounded-xl p-8">
-          {/* Passport Emblem Header */}
-          <div className="flex flex-col items-center text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-espresso bg-blush/50 text-espresso">
-              <Coffee className="h-7 w-7" />
-            </div>
-            <p className="mt-3 font-type text-xs uppercase tracking-widest text-mocha">Official Travel Log</p>
-            <h1 className="font-display text-3xl font-bold text-espresso">CafeStamp</h1>
-            <p className="mt-1 font-type text-xs text-roast">
-              {isSignUp ? 'Issue a new café explorer passport' : 'Present your credentials to open your passport'}
-            </p>
+  const formCard = (
+    <div
+      className={
+        isModal
+          ? 'bg-gradient-to-b from-[#f9e1e6] via-[#fdfbf7] to-[#fdfbf7] px-6 pb-6 pt-5'
+          : 'w-full max-w-md overflow-hidden rounded-2xl border-4 border-espresso bg-espresso p-2.5 shadow-2xl'
+      }
+    >
+      <div className={isModal ? '' : 'book-page rounded-xl p-8'}>
+        {/* Passport Emblem Header */}
+        <div className="flex flex-col items-center text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-espresso bg-white/90 text-espresso shadow-xs">
+            <Coffee className="h-6 w-6" />
           </div>
+          <p className="mt-2.5 font-type text-[10px] uppercase tracking-[0.2em] text-mocha">
+            Official Travel Log
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-espresso">CafeStamp</h1>
+          <p className="mt-1 font-type text-xs text-roast">
+            {isSignUp ? 'Issue a new café explorer passport' : 'Present your credentials to open your passport'}
+          </p>
+        </div>
 
-          {error && (
-            <div role="alert" className="mt-5 rounded-lg border border-sakura bg-blush/50 p-3 font-type text-xs text-espresso">
-              {error}
-            </div>
-          )}
+        {/* Quick Mode Switcher */}
+        <div className="mx-auto mt-4 grid max-w-[220px] grid-cols-2 rounded-full border-2 border-espresso bg-white p-0.5 font-type text-xs">
+          <button
+            type="button"
+            onClick={() => {
+              setIsSignUp(false);
+              setError('');
+              setMessage('');
+            }}
+            className={`rounded-full py-1 font-bold transition-colors ${
+              !isSignUp ? 'bg-espresso text-parchment' : 'text-roast hover:text-espresso'
+            }`}
+          >
+            Log In
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setIsSignUp(true);
+              setError('');
+              setMessage('');
+            }}
+            className={`rounded-full py-1 font-bold transition-colors ${
+              isSignUp ? 'bg-espresso text-parchment' : 'text-roast hover:text-espresso'
+            }`}
+          >
+            Sign Up
+          </button>
+        </div>
 
-          {message && (
-            <div role="status" className="mt-5 rounded-lg border border-gold bg-mist p-3 font-type text-xs text-espresso">
-              {message}
-            </div>
-          )}
+        {error && (
+          <div role="alert" className="mt-4 rounded-xl border border-espresso bg-sakura/35 p-3 font-type text-xs text-espresso">
+            {error}
+          </div>
+        )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4 font-type text-sm">
-            {isSignUp && (
-              <div>
-                <label htmlFor="explorer-name" className="block text-xs font-bold text-espresso">
-                  Explorer Name
-                </label>
-                <div className="relative mt-1">
-                  <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-latte" />
-                  <input
-                    id="explorer-name"
-                    type="text"
-                    required
-                    maxLength={28}
-                    value={explorerName}
-                    onChange={(e) => setExplorerName(e.target.value)}
-                    placeholder="e.g., Ishi"
-                    className="w-full rounded-md border border-vintage bg-white py-2 pl-9 pr-3 text-espresso focus:border-sakura focus:outline-none"
-                  />
-                </div>
-              </div>
-            )}
+        {message && (
+          <div role="status" className="mt-4 rounded-xl border border-[#688e68] bg-[#e8efe8] p-3 font-type text-xs text-espresso">
+            {message}
+          </div>
+        )}
 
+        <form onSubmit={handleSubmit} className="mt-4 space-y-3.5 font-type text-xs sm:text-sm">
+          {isSignUp && (
             <div>
-              <label htmlFor="email" className="block text-xs font-bold text-espresso">
-                Email Address
+              <label htmlFor="explorer-name" className="block text-xs font-bold text-espresso">
+                Explorer Name
               </label>
               <div className="relative mt-1">
-                <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-latte" />
+                <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mocha" />
                 <input
-                  id="email"
-                  type="email"
+                  id="explorer-name"
+                  type="text"
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="explorer@cafestamp.app"
-                  className="w-full rounded-md border border-vintage bg-white py-2 pl-9 pr-3 text-espresso focus:border-sakura focus:outline-none"
+                  maxLength={28}
+                  value={explorerName}
+                  onChange={(e) => setExplorerName(e.target.value)}
+                  placeholder="e.g., Ishi"
+                  className="w-full rounded-xl border-2 border-vintage bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-espresso focus:border-espresso focus:outline-none"
                 />
               </div>
             </div>
+          )}
 
-            <div>
-              <label htmlFor="password" className="block text-xs font-bold text-espresso">
-                Password
-              </label>
-              <div className="relative mt-1">
-                <KeyRound className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-latte" />
-                <input
-                  id="password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-md border border-vintage bg-white py-2 pl-9 pr-3 text-espresso focus:border-sakura focus:outline-none"
-                />
-              </div>
+          <div>
+            <label htmlFor="email" className="block text-xs font-bold text-espresso">
+              Email Address
+            </label>
+            <div className="relative mt-1">
+              <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mocha" />
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="explorer@cafestamp.app"
+                className="w-full rounded-xl border-2 border-vintage bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-espresso focus:border-espresso focus:outline-none"
+              />
             </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-md bg-espresso py-2.5 text-sm font-medium text-parchment transition-colors hover:bg-roast disabled:opacity-50"
-            >
-              <Compass className="h-4 w-4" />
-              {loading ? 'Verifying...' : isSignUp ? 'Issue Passport' : 'Open Passport'}
-            </button>
-          </form>
-
-          <div className="mt-6 border-t border-vintage pt-4 text-center font-type text-xs text-mocha">
-            {isSignUp ? 'Already have a passport?' : "Don't have a passport yet?"}{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setIsSignUp(!isSignUp);
-                setError('');
-                setMessage('');
-              }}
-              className="font-bold text-espresso underline hover:text-roast"
-            >
-              {isSignUp ? 'Sign In' : 'Create One'}
-            </button>
           </div>
+
+          <div>
+            <label htmlFor="password" className="block text-xs font-bold text-espresso">
+              Password
+            </label>
+            <div className="relative mt-1">
+              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mocha" />
+              <input
+                id="password"
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full rounded-xl border-2 border-vintage bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-espresso focus:border-espresso focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-full border-2 border-espresso bg-espresso py-2.5 text-xs sm:text-sm font-bold text-parchment shadow-md transition-colors hover:bg-roast disabled:opacity-50"
+          >
+            <Compass className="h-4 w-4 text-sakura" />
+            {loading ? 'Verifying...' : isSignUp ? 'Issue Passport' : 'Open Passport'}
+          </button>
+        </form>
+
+        <div className="mt-4 border-t border-dashed border-mocha/35 pt-3.5 text-center font-type text-xs text-mocha">
+          {isSignUp ? 'Already have a passport?' : "Don't have a passport yet?"}{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setError('');
+              setMessage('');
+            }}
+            className="font-bold text-espresso underline hover:text-roast"
+          >
+            {isSignUp ? 'Sign In' : 'Create One'}
+          </button>
         </div>
       </div>
+    </div>
+  );
+
+  if (isModal) return formCard;
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-12">
+      {formCard}
     </div>
   );
 }

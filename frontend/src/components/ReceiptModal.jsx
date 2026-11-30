@@ -6,7 +6,6 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
   const receiptRef = useRef(null);
   const [downloading, setDownloading] = useState(false);
 
-  // Build sorted list of available YYYY-MM months from entries (defaulting to current month)
   const availableMonths = useMemo(() => {
     const set = new Set();
     const now = new Date();
@@ -19,20 +18,18 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
       }
     });
 
-    return Array.from(set).sort().reverse(); // Newest month first
+    return Array.from(set).sort().reverse();
   }, [entries]);
 
   const [monthIndex, setMonthIndex] = useState(0);
   const selectedMonth = availableMonths[monthIndex] || availableMonths[0];
 
-  // Filter entries for the selected month
   const monthlyEntries = useMemo(() => {
     return entries
       .filter((e) => e.visit_date?.startsWith(selectedMonth))
       .sort((a, b) => a.visit_date.localeCompare(b.visit_date));
   }, [entries, selectedMonth]);
 
-  // Calculate wrap-up stats
   const stats = useMemo(() => {
     const totalVisits = monthlyEntries.length;
     const totalSpent = monthlyEntries.reduce((sum, e) => sum + (Number(e.price) || 0), 0);
@@ -42,7 +39,6 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
       ? (monthlyEntries.reduce((sum, e) => sum + (Number(e.rating) || 0), 0) / totalVisits).toFixed(1)
       : '0.0';
 
-    // Top treat category
     const typeCounts = monthlyEntries.reduce((acc, e) => {
       const t = e.item_type || 'Coffee';
       acc[t] = (acc[t] || 0) + 1;
@@ -50,7 +46,6 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
     }, {});
     const topTreat = Object.entries(typeCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'None';
 
-    // Most visited café
     const cafeCounts = monthlyEntries.reduce((acc, e) => {
       const name = e.cafes?.name || e.cafe_name || 'Unknown Café';
       acc[name] = (acc[name] || 0) + 1;
@@ -63,7 +58,6 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
 
   if (!open) return null;
 
-  // Format YYYY-MM -> "NOVEMBER 2026"
   const [year, month] = selectedMonth.split('-');
   const monthLabel = new Date(Number(year), Number(month) - 1, 1)
     .toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
@@ -91,31 +85,31 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/65 p-4 backdrop-blur-xs">
-      <div className="relative flex max-h-[92vh] w-full max-w-md flex-col items-center overflow-hidden rounded-2xl border-4 border-espresso bg-parchment p-5 shadow-2xl">
-        {/* Top Modal Bar (Static) */}
-        <div className="mb-3 flex w-full shrink-0 items-center justify-between">
+      <div className="relative flex max-h-[92vh] w-full max-w-md flex-col items-center overflow-hidden rounded-3xl border-4 border-espresso bg-[#fdfbf7] p-5 shadow-2xl">
+        <div className="mb-3 flex w-full shrink-0 items-center justify-between border-b-2 border-espresso/15 pb-3">
           <div className="flex items-center gap-2 text-espresso">
-            <Receipt className="h-5 w-5 text-sakura" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-full border border-espresso bg-sakura">
+              <Receipt className="h-4 w-4 text-espresso" />
+            </span>
             <span className="font-display text-lg font-bold">Monthly Café Receipt</span>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close receipt"
-            className="rounded-md p-1 text-espresso hover:bg-roast/15"
+            className="rounded-full border border-espresso/30 bg-white p-1 text-espresso hover:bg-sakura"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Month Switcher (Static) */}
-        <div className="mb-4 flex w-full max-w-xs shrink-0 items-center justify-between rounded-lg border border-vintage bg-paper px-3 py-1.5 font-type text-xs text-espresso">
+        <div className="mb-4 flex w-full max-w-xs shrink-0 items-center justify-between rounded-full border-2 border-espresso bg-white px-3 py-1.5 font-type text-xs text-espresso">
           <button
             type="button"
             disabled={monthIndex >= availableMonths.length - 1}
             onClick={() => setMonthIndex((i) => i + 1)}
             aria-label="Previous month"
-            className="rounded p-1 hover:bg-mist disabled:opacity-30"
+            className="rounded-full p-1 hover:bg-sakura disabled:opacity-30"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -125,57 +119,54 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
             disabled={monthIndex <= 0}
             onClick={() => setMonthIndex((i) => i - 1)}
             aria-label="Next month"
-            className="rounded p-1 hover:bg-mist disabled:opacity-30"
+            className="rounded-full p-1 hover:bg-sakura disabled:opacity-30"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Scrollable Receipt Area */}
         <div className="flex min-h-0 w-full flex-1 justify-center overflow-y-auto px-1 py-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-espresso/30">
-          {/* Printable Receiptify-Style Thermal Card */}
           <div
             ref={receiptRef}
-            className="h-fit w-full max-w-xs bg-[#fdfbf7] px-6 py-7 font-type text-xs text-espresso shadow-md"
+            className="h-fit w-full max-w-xs border-2 border-espresso/20 bg-[#fdfbf7] px-6 py-7 font-type text-xs text-espresso shadow-md"
             style={{
               backgroundImage:
-                'radial-gradient(circle at 50% 0%, rgba(215,204,200,0.2), transparent 70%)',
+                'radial-gradient(circle at 50% 0%, rgba(249,225,230,0.45), transparent 70%)',
             }}
           >
-            {/* Top Serrated Edge */}
             <div
               className="-mx-6 -mt-7 mb-5 h-3 w-[calc(100%+3rem)]"
               style={{
                 backgroundImage:
-                  'linear-gradient(135deg, #f4ebe1 50%, transparent 50%), linear-gradient(225deg, #f4ebe1 50%, transparent 50%)',
+                  'linear-gradient(135deg, #f9e1e6 50%, transparent 50%), linear-gradient(225deg, #f9e1e6 50%, transparent 50%)',
                 backgroundPosition: 'top left, top left',
                 backgroundSize: '12px 12px',
                 backgroundRepeat: 'repeat-x',
               }}
             />
 
-            {/* Receipt Header */}
             <div className="text-center">
-              <h3 className="font-display text-2xl font-bold tracking-wider text-espresso uppercase">
+              <h3 className="font-display text-2xl font-bold uppercase tracking-wider text-espresso">
                 CAFESTAMP
               </h3>
-              <p className="mt-0.5 text-[11px] font-bold tracking-[0.2em] text-mocha uppercase">
+              <p className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.2em] text-mocha">
                 MONTHLY WRAP-UP
               </p>
-              <p className="mt-1 text-[10px] text-roast uppercase">{monthLabel}</p>
+              <p className="mt-1 text-[10px] uppercase text-roast">{monthLabel}</p>
             </div>
 
             <div className="my-3 border-t border-dashed border-mocha/50" />
 
-            {/* Customer / Passport Info */}
-            <div className="space-y-0.5 text-[11px] text-roast uppercase">
+            <div className="space-y-0.5 text-[11px] uppercase text-roast">
               <div className="flex justify-between">
                 <span>ORDER FOR:</span>
                 <span className="font-bold text-espresso">{explorerName || 'EXPLORER'}</span>
               </div>
               <div className="flex justify-between">
                 <span>TOP SPOT:</span>
-                <span className="max-w-[11rem] truncate font-bold text-espresso">{stats.topCafe}</span>
+                <span className="max-w-[11rem] truncate font-bold text-espresso">
+                  {stats.topCafe}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span>GO-TO ORDER:</span>
@@ -185,15 +176,13 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
 
             <div className="my-3 border-t border-dashed border-mocha/50" />
 
-            {/* Column Headers */}
             <div className="mb-2 flex justify-between text-[10px] font-bold text-mocha">
               <span>NO. &nbsp;CAFÉ / TREAT</span>
               <span>PRICE</span>
             </div>
 
-            {/* Itemized Monthly Café Visits */}
             {monthlyEntries.length === 0 ? (
-              <p className="py-6 text-center text-[11px] text-mocha italic">
+              <p className="py-6 text-center text-[11px] italic text-mocha">
                 No café visits stamped in {monthLabel}.
               </p>
             ) : (
@@ -205,7 +194,7 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
                   return (
                     <li key={entry.id} className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="truncate font-bold text-espresso uppercase">
+                        <p className="truncate font-bold uppercase text-espresso">
                           {String(idx + 1).padStart(2, '0')}. {name}
                         </p>
                         <p className="pl-5 text-[10px] text-mocha">
@@ -223,7 +212,6 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
 
             <div className="my-3 border-t border-dashed border-mocha/50" />
 
-            {/* Totals Section */}
             <div className="space-y-1 text-xs">
               <div className="flex justify-between text-[11px] text-roast">
                 <span>ITEM COUNT (VISITS):</span>
@@ -241,9 +229,8 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
 
             <div className="my-4 border-t border-dashed border-mocha/50" />
 
-            {/* Footer & Barcode */}
             <div className="text-center">
-              <p className="text-[10px] tracking-widest text-mocha uppercase">
+              <p className="text-[10px] uppercase tracking-widest text-mocha">
                 CARDHOLDER COPY • KEEP STAMPING
               </p>
               <div
@@ -258,12 +245,11 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
               </p>
             </div>
 
-            {/* Bottom Serrated Edge */}
             <div
               className="-mx-6 -mb-7 mt-5 h-3 w-[calc(100%+3rem)]"
               style={{
                 backgroundImage:
-                  'linear-gradient(45deg, #f4ebe1 50%, transparent 50%), linear-gradient(315deg, #f4ebe1 50%, transparent 50%)',
+                  'linear-gradient(45deg, #f9e1e6 50%, transparent 50%), linear-gradient(315deg, #f9e1e6 50%, transparent 50%)',
                 backgroundPosition: 'bottom left, bottom left',
                 backgroundSize: '12px 12px',
                 backgroundRepeat: 'repeat-x',
@@ -272,12 +258,11 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
           </div>
         </div>
 
-        {/* Bottom Modal Actions (Static) */}
         <div className="mt-4 flex w-full shrink-0 justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-vintage px-4 py-2 font-type text-xs font-medium text-roast hover:bg-mist"
+            className="rounded-full border-2 border-espresso bg-white px-4 py-2 font-type text-xs font-bold text-espresso hover:bg-[#f9e1e6]/50"
           >
             Close
           </button>
@@ -285,9 +270,9 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
             type="button"
             onClick={handleDownload}
             disabled={downloading}
-            className="inline-flex items-center gap-1.5 rounded-md bg-espresso px-4 py-2 font-type text-xs font-medium text-parchment hover:bg-roast disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full border-2 border-espresso bg-espresso px-4 py-2 font-type text-xs font-bold text-parchment hover:bg-roast disabled:opacity-50"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 text-sakura" />
             {downloading ? 'Printing...' : 'Save Receipt PNG'}
           </button>
         </div>

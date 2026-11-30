@@ -1,5 +1,20 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Heart, Plus, Receipt, Star, Trash2, User, Pencil, ChevronLeft, ChevronRight, Search, Filter, BookOpen, FileText } from 'lucide-react';
+import {
+  Heart,
+  Plus,
+  Receipt,
+  Star,
+  Trash2,
+  User,
+  Pencil,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  Filter,
+  BookOpen,
+  FileText,
+  Sparkles,
+} from 'lucide-react';
 import Stamp from '../components/Stamp';
 import PolaroidStack from '../components/PolaroidStack';
 import { BeanRating, Bean } from '../components/Bean';
@@ -10,13 +25,31 @@ import { motion } from 'motion/react';
 
 function Pill({ children }) {
   return (
-    <span className="rounded-full border border-vintage bg-blush/50 px-2.5 py-0.5 text-xs text-roast">
+    <span className="shrink-0 rounded-full border border-[#3e2723]/45 bg-[#f9e1e6] px-2 py-0.5 font-type text-[11px] font-bold text-[#3e2723] sm:px-2.5 sm:text-xs">
       {children}
     </span>
   );
 }
 
-export default function Passport({ entries, explorerName, user, loading, onRename, onNew, onDelete, onUpdate }) {
+function CornerHeart({ className = '' }) {
+  return (
+    <Heart
+      className={`h-3 w-3 fill-[#f9e1e6] text-[#3e2723]/60 ${className}`}
+      aria-hidden="true"
+    />
+  );
+}
+
+export default function Passport({
+  entries,
+  explorerName,
+  user,
+  loading,
+  onRename,
+  onNew,
+  onDelete,
+  onUpdate,
+}) {
   const [selectedId, setSelectedId] = useState(null);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [editingEntry, setEditingEntry] = useState(null);
@@ -29,10 +62,23 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
 
   const selected = entries.find((e) => e.id === selectedId) ?? entries[0];
 
-  const uniqueCafes = new Set(entries.map((e) => e.cafe_id)).size;
-  const fiveBean = entries.filter((e) => e.rating === 5).length;
+  const uniqueCafes = useMemo(() => {
+    const keys = new Set(
+      entries
+        .map(
+          (e) =>
+            e.cafe_id ||
+            e.cafes?.id ||
+            (e.cafes?.name || e.cafe_name || '').trim().toLowerCase()
+        )
+        .filter(Boolean)
+    );
+    return keys.size;
+  }, [entries]);
+
+  const fiveBean = entries.filter((e) => Number(e.rating) === 5).length;
   const visitsByCafe = entries.reduce((acc, e) => {
-    const n = e.cafes?.name;
+    const n = e.cafes?.name || e.cafe_name;
     if (n) acc[n] = (acc[n] || 0) + 1;
     return acc;
   }, {});
@@ -57,8 +103,8 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
   // Filtered recent visits
   const filteredRecentEntries = useMemo(() => {
     return entries.filter((e) => {
-      const cafeName = e.cafes?.name || '';
-      const neighborhood = e.cafes?.neighborhood || '';
+      const cafeName = e.cafes?.name || e.cafe_name || '';
+      const neighborhood = e.cafes?.neighborhood || e.neighborhood || '';
       const tastingNotes = e.tasting_notes || '';
       const query = searchQuery.toLowerCase();
 
@@ -78,25 +124,25 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
 
   if (loading) {
     return (
-      <div className="space-y-10">
-        <section className="grid overflow-hidden rounded-2xl border-4 border-espresso bg-espresso p-2 shadow-xl md:grid-cols-2 md:p-3">
-          {/* Left Page Loading */}
-          <div className="book-page book-spine-left flex flex-col items-center justify-center p-8 bg-[#FAF6F0] min-h-[520px] text-center">
-            <div className="rounded-full bg-blush/60 p-4 border-2 border-dashed border-vintage mb-4 animate-spin">
-              <Star className="h-8 w-8 text-sakura fill-sakura" />
+      <div className="min-w-0 w-full overflow-x-hidden space-y-8">
+        <section className="grid overflow-hidden rounded-[28px] border-2 border-[#3e2723] bg-[#3e2723] p-2 shadow-xl md:grid-cols-2 md:p-2.5">
+          <div className="flex min-h-[480px] flex-col items-center justify-center rounded-l-[22px] bg-[#fdfbf7] p-6 text-center sm:p-8">
+            <div className="mb-4 animate-spin rounded-full border-2 border-[#3e2723] bg-[#f9e1e6] p-4 shadow-xs">
+              <Star className="h-8 w-8 fill-[#f9e1e6] text-[#3e2723]" />
             </div>
-            <h3 className="font-display text-xl font-bold text-espresso">Opening your passport...</h3>
-            <p className="mt-1 font-type text-xs text-mocha tracking-widest uppercase">Fetching your coffee stamps & memories</p>
+            <h3 className="font-display text-xl font-bold text-[#3e2723]">Opening your passport...</h3>
+            <p className="mt-1 font-type text-xs uppercase tracking-widest text-[#6d4c41]">
+              Fetching your coffee stamps &amp; memories
+            </p>
           </div>
 
-          {/* Right Page Loading */}
-          <div className="book-page book-spine-right flex flex-col items-center justify-center p-8 bg-[#FAF6F0] min-h-[520px] text-center">
-            <div className="rounded-xl bg-white/80 p-6 border border-vintage shadow-sm max-w-xs w-full space-y-3">
-              <div className="h-32 bg-mist/60 rounded-lg flex items-center justify-center">
-                <Heart className="h-8 w-8 text-sakura animate-pulse fill-sakura" />
+          <div className="flex min-h-[480px] flex-col items-center justify-center rounded-r-[22px] bg-[#fdfbf7] p-6 text-center sm:p-8">
+            <div className="w-full max-w-xs space-y-3 rounded-2xl border border-[#3e2723]/30 bg-white p-6 shadow-xs">
+              <div className="flex h-32 items-center justify-center rounded-xl bg-[#f9e1e6]/60">
+                <Heart className="h-8 w-8 animate-pulse fill-[#f9e1e6] text-[#3e2723]" />
               </div>
-              <div className="h-4 w-3/4 bg-espresso/15 rounded mx-auto" />
-              <div className="h-3 w-1/2 bg-espresso/10 rounded mx-auto" />
+              <div className="mx-auto h-4 w-3/4 rounded-full bg-[#3e2723]/15" />
+              <div className="mx-auto h-3 w-1/2 rounded-full bg-[#3e2723]/10" />
             </div>
           </div>
         </section>
@@ -105,120 +151,180 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
   }
 
   return (
-    <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} className="space-y-10">
-      {/* Mobile Page Tab Switcher with SVG Icons */}
-      <div className="flex rounded-xl bg-espresso p-1.5 md:hidden font-type text-xs font-bold text-parchment shadow-md gap-1">
+    <motion.div
+      initial={{ opacity: 0, y: 5 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="min-w-0 w-full overflow-x-hidden space-y-7 sm:space-y-10"
+    >
+      {/* Mobile Page Tab Switcher */}
+      <div className="flex gap-1.5 rounded-2xl border-2 border-[#3e2723] bg-[#3e2723] p-1 font-type text-[11px] font-bold text-[#fdfbf7] shadow-md sm:p-1.5 sm:text-xs md:hidden">
         <button
           type="button"
           onClick={() => setMobileTab('left')}
-          className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-center transition-colors ${
-            mobileTab === 'left' ? 'bg-paper text-espresso shadow' : 'text-parchment hover:bg-roast/50'
+          className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-center transition-colors sm:py-2.5 ${
+            mobileTab === 'left'
+              ? 'bg-[#f9e1e6] text-[#3e2723] shadow-xs'
+              : 'text-[#fdfbf7] hover:bg-white/10'
           }`}
         >
-          <BookOpen className="h-4 w-4 text-sakura" />
-          <span>Passport & Stamps</span>
+          <BookOpen className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+          <span className="truncate">Passport &amp; Stamps</span>
         </button>
         <button
           type="button"
           onClick={() => setMobileTab('right')}
-          className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-center transition-colors ${
-            mobileTab === 'right' ? 'bg-paper text-espresso shadow' : 'text-parchment hover:bg-roast/50'
+          className={`flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-center transition-colors sm:py-2.5 ${
+            mobileTab === 'right'
+              ? 'bg-[#f9e1e6] text-[#3e2723] shadow-xs'
+              : 'text-[#fdfbf7] hover:bg-white/10'
           }`}
         >
-          <FileText className="h-4 w-4 text-sakura" />
-          <span>Entry Details</span>
+          <FileText className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+          <span className="truncate">Entry Details</span>
         </button>
       </div>
 
-      {/* Open passport book */}
+      {/* Aesthetic Open Passport Book */}
       <section
         aria-label="Passport"
-        className="grid overflow-hidden rounded-2xl border-4 border-espresso bg-espresso p-2 shadow-xl md:grid-cols-2 md:p-3"
+        className="grid min-w-0 w-full overflow-hidden rounded-[26px] border-2 border-[#3e2723] bg-[#3e2723] p-1.5 shadow-[0_18px_45px_-12px_rgba(62,39,35,0.28)] sm:rounded-[28px] sm:p-2.5 md:grid-cols-2"
       >
-        {/* Left page: identity, stats, stamps */}
-        <div className={`book-page book-spine-left flex-col justify-between rounded-lg p-6 md:flex md:rounded-l-lg md:rounded-tr-none md:p-8 ${mobileTab === 'left' ? 'flex' : 'hidden md:flex'}`}>
-          <div>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-espresso">My Passport</h2>
-                <p className="font-type text-sm text-mocha">Passport No. {passportNo}</p>
+        {/* Left Page: Passport ID & Stamps */}
+        <div
+          className={`relative min-w-0 flex-col justify-between rounded-[20px] border border-[#3e2723]/25 bg-[#fdfbf7] p-4 sm:p-6 md:flex md:rounded-l-[20px] md:rounded-r-none md:border-r md:border-[#3e2723]/30 md:p-8 ${
+            mobileTab === 'left' ? 'flex' : 'hidden md:flex'
+          }`}
+        >
+          <CornerHeart className="absolute left-3 top-3 sm:left-3.5 sm:top-3.5" />
+          <CornerHeart className="absolute right-3 top-3 sm:right-3.5 sm:top-3.5" />
+          <CornerHeart className="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-3.5" />
+          <CornerHeart className="absolute bottom-3 right-3 sm:bottom-3.5 sm:right-3.5" />
+
+          <div className="min-w-0">
+            {/* Passport Header */}
+            <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#3e2723]/25 pb-3.5 sm:pb-4">
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/40 bg-[#f9e1e6] px-2.5 py-0.5 font-type text-[10px] font-bold uppercase tracking-[0.18em] text-[#3e2723]">
+                  <Sparkles className="h-2.5 w-2.5" /> Official Log
+                </span>
+                <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight text-[#3e2723] sm:text-2xl">
+                  My Passport
+                </h2>
+                <p className="font-type text-[11px] uppercase tracking-widest text-[#6d4c41]">
+                  No. {passportNo}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setReceiptOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-vintage bg-paper px-3 py-1.5 font-type text-xs font-bold text-espresso transition-colors hover:border-sakura hover:bg-blush/40"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#3e2723] bg-[#f9e1e6]/70 px-3 py-1.5 font-type text-[11px] font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3.5 sm:text-xs"
               >
-                <Receipt className="h-3.5 w-3.5 text-sakura" />
-                Monthly Receipt
+                <Receipt className="h-3.5 w-3.5" />
+                <span>Monthly Receipt</span>
               </button>
             </div>
 
-            <div className="mt-5 flex items-center gap-4">
-              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-vintage bg-mist text-roast shadow-inner">
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt={explorerName} className="h-full w-full object-cover" />
-                ) : (
-                  <User className="h-9 w-9" strokeWidth={1.2} />
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-type text-sm text-mocha">Issued to</p>
-                <input
-                  value={explorerName}
-                  onChange={(e) => onRename(e.target.value)}
-                  aria-label="Explorer name"
-                  maxLength={28}
-                  className="w-full rounded border-b-2 border-dashed border-vintage bg-transparent font-display text-2xl font-bold text-espresso focus:border-sakura focus:outline-none"
-                />
-                {userBio && (
-                  <p className="mt-1 font-type text-xs text-mocha line-clamp-2 italic">{userBio}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap justify-between gap-4 border-y border-vintage py-4">
-              <dl className="font-type text-sm text-roast">
-                <dt className="sr-only">Stamps collected</dt>
-                <dd><strong className="text-lg">{entries.length}</strong> stamps collected</dd>
-                <dd><strong className="text-lg">{uniqueCafes}</strong> cafés visited</dd>
-              </dl>
-              <div>
-                <p className="font-display text-sm font-bold text-espresso">Top favorites</p>
-                <div className="mt-1 flex items-center gap-3 text-sm text-roast">
-                  <span className="flex items-center gap-1" title={topCafe ? `Most visited: ${topCafe}` : 'No visits yet'}>
-                    <Heart className="h-5 w-5 fill-sakura text-sakura" />
-                    <span className="max-w-[7rem] truncate">{topCafe || '–'}</span>
-                  </span>
-                  <span className="flex items-center gap-1" title="5-bean treats">
-                    <Bean filled size={20} /> {fiveBean}
-                  </span>
-                  <span className="flex items-center gap-1" title="Stamps collected">
-                    <Star className="h-5 w-5 fill-gold text-gold" /> {entries.length}
-                  </span>
+            {/* Passport Portrait + Structured Passport Table */}
+            <div className="mt-4 grid min-w-0 grid-cols-1 gap-3.5 rounded-xl border border-[#3e2723]/30 bg-white/80 p-3 sm:mt-5 sm:grid-cols-[104px_1fr] sm:gap-4 sm:p-3.5">
+              <div className="flex flex-col items-center">
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#3e2723]/45 bg-[#f9e1e6]/65 text-[#3e2723] sm:h-24 sm:w-24">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={explorerName} className="h-full w-full object-cover" />
+                  ) : (
+                    <User className="h-8 w-8 sm:h-9 sm:w-9" strokeWidth={1.5} />
+                  )}
                 </div>
+                <span className="mt-1.5 font-type text-[9px] uppercase tracking-[0.2em] text-[#6d4c41]">
+                  PASSPORT PHOTO
+                </span>
+              </div>
+
+              <div className="min-w-0 divide-y divide-[#3e2723]/20 border border-[#3e2723]/25 bg-[#fdfbf7]">
+                <div className="px-3 py-1.5">
+                  <p className="font-type text-[9px] font-bold uppercase tracking-[0.16em] text-[#6d4c41]">
+                    ISSUED TO
+                  </p>
+                  <input
+                    value={explorerName}
+                    onChange={(e) => onRename(e.target.value)}
+                    aria-label="Explorer name"
+                    maxLength={28}
+                    className="mt-0.5 w-full bg-transparent font-display text-base font-bold text-[#3e2723] focus:outline-none sm:text-lg"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 divide-x divide-[#3e2723]/20">
+                  <div className="px-3 py-1.5">
+                    <p className="font-type text-[9px] font-bold uppercase tracking-[0.16em] text-[#6d4c41]">
+                      STAMPS
+                    </p>
+                    <p className="font-type text-xs font-bold text-[#3e2723]">{entries.length}</p>
+                  </div>
+                  <div className="px-3 py-1.5">
+                    <p className="font-type text-[9px] font-bold uppercase tracking-[0.16em] text-[#6d4c41]">
+                      CAFÉS VISITED
+                    </p>
+                    <p className="font-type text-xs font-bold text-[#3e2723]">{uniqueCafes}</p>
+                  </div>
+                </div>
+
+                <div className="px-3 py-1.5">
+                  <p className="font-type text-[9px] font-bold uppercase tracking-[0.16em] text-[#6d4c41]">
+                    TOP FAVORITES
+                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2.5 text-xs font-bold text-[#3e2723] sm:gap-3">
+                    <span
+                      className="flex min-w-0 items-center gap-1"
+                      title={topCafe ? `Most visited: ${topCafe}` : 'No visits yet'}
+                    >
+                      <Heart className="h-3.5 w-3.5 shrink-0 fill-[#f9e1e6] text-[#3e2723]" />
+                      <span className="max-w-[7.5rem] truncate font-type">
+                        {topCafe || '–'}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-1 font-type" title="5-bean treats">
+                      <Bean filled size={15} /> {fiveBean}
+                    </span>
+                    <span className="flex items-center gap-1 font-type" title="Stamps collected">
+                      <Star className="h-3.5 w-3.5 fill-[#f9e1e6] text-[#3e2723]" /> {entries.length}
+                    </span>
+                  </div>
+                </div>
+
+                {userBio && (
+                  <div className="px-3 py-1.5">
+                    <p className="font-type text-[9px] font-bold uppercase tracking-[0.16em] text-[#6d4c41]">
+                      NOTE
+                    </p>
+                    <p className="line-clamp-1 font-type text-xs italic text-[#3e2723]">{userBio}</p>
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-espresso">Visit stamps</h3>
+            {/* Visit Stamps Grid */}
+            <div className="mt-5 flex items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-bold text-[#3e2723]">Visit stamps</h3>
               {totalPages > 1 && (
-                <div className="flex items-center gap-2 font-type text-xs text-mocha">
+                <div className="flex items-center gap-1.5 font-type text-xs text-[#6d4c41] sm:gap-2">
                   <button
                     type="button"
                     disabled={stampPage === 1}
                     onClick={() => setStampPage((p) => Math.max(1, p - 1))}
                     aria-label="Previous stamp page"
-                    className="rounded border border-vintage bg-paper p-1 hover:bg-mist disabled:opacity-30"
+                    className="rounded-full border border-[#3e2723]/50 bg-white p-1 text-[#3e2723] hover:bg-[#f9e1e6] disabled:opacity-30 sm:p-1.5"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
                   </button>
-                  <span>Page {stampPage} of {totalPages}</span>
+                  <span className="font-bold text-[#3e2723]">
+                    {stampPage} / {totalPages}
+                  </span>
                   <button
                     type="button"
                     disabled={stampPage === totalPages}
                     onClick={() => setStampPage((p) => Math.min(totalPages, p + 1))}
                     aria-label="Next stamp page"
-                    className="rounded border border-vintage bg-paper p-1 hover:bg-mist disabled:opacity-30"
+                    className="rounded-full border border-[#3e2723]/50 bg-white p-1 text-[#3e2723] hover:bg-[#f9e1e6] disabled:opacity-30 sm:p-1.5"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
                   </button>
@@ -227,78 +333,107 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
             </div>
 
             {entries.length === 0 ? (
-              <p className="mt-3 text-sm text-mocha">No stamps yet. Log your first café visit to fill this page.</p>
+              <p className="mt-3 rounded-xl border border-dashed border-[#3e2723]/35 bg-white/70 p-6 text-center font-type text-xs text-[#6d4c41]">
+                No stamps yet. Log your first café visit to fill this page.
+              </p>
             ) : (
-              <ul className="mt-3 grid min-h-[280px] grid-cols-3 justify-items-center gap-x-1 gap-y-3">
-                {paginatedStamps.map((e) => (
-                  <li key={e.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedId(e.id);
-                        setMobileTab('right');
-                      }}
-                      aria-label={`Open ${e.cafes?.name} entry`}
-                      className={`rounded-full transition-transform hover:scale-105 ${selected?.id === e.id ? 'ring-2 ring-sakura ring-offset-2 ring-offset-parchment' : ''}`}
-                    >
-                      <Stamp entry={e} size={94} />
-                    </button>
-                  </li>
-                ))}
+              <ul className="mt-3 grid min-h-[240px] grid-cols-3 items-center justify-items-center gap-x-1.5 gap-y-2.5 rounded-xl border border-[#3e2723]/30 bg-white/75 p-2.5 sm:min-h-[270px] sm:gap-x-2 sm:gap-y-3 sm:p-3">
+                {paginatedStamps.map((e) => {
+                  const labelName = e.cafes?.name || e.cafe_name || 'Café';
+                  return (
+                    <li key={e.id} className="flex items-center justify-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(e.id);
+                          setMobileTab('right');
+                        }}
+                        aria-label={`Open ${labelName} entry`}
+                        className={`rounded-full transition-transform hover:scale-105 ${
+                          selected?.id === e.id
+                            ? 'ring-2 ring-[#3e2723] ring-offset-2 ring-offset-[#fdfbf7]'
+                            : ''
+                        }`}
+                      >
+                        <Stamp entry={e} size={86} />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>
 
-          <div className="mt-6 border-t border-dashed border-vintage/70 pt-3 text-center">
-            <p className="font-type text-[10px] tracking-widest text-mocha uppercase">
-              OFFICIAL CAFESTAMP PASSPORT • KEEP EXPLORING
+          <div className="mt-5 border-t border-[#3e2723]/20 pt-3 text-center sm:mt-6">
+            <p className="font-type text-[10px] font-bold uppercase tracking-[0.2em] text-[#6d4c41] sm:tracking-[0.22em]">
+              CAFESTAMP PASSPORT • KEEP EXPLORING
             </p>
           </div>
         </div>
 
-        {/* Right page: entry details */}
-        <div className={`book-page book-spine-right flex-col justify-between rounded-lg p-6 md:flex md:rounded-r-lg md:rounded-bl-none md:p-8 ${mobileTab === 'right' ? 'flex' : 'hidden md:flex'}`}>
-          <div>
-            <h2 className="font-display text-2xl font-bold text-espresso">Entry details</h2>
+        {/* Right Page: Entry Details */}
+        <div
+          className={`relative min-w-0 flex-col justify-between rounded-[20px] border border-[#3e2723]/25 bg-[#fdfbf7] p-4 sm:p-6 md:flex md:rounded-r-[20px] md:rounded-l-none md:border-l-0 md:p-8 ${
+            mobileTab === 'right' ? 'flex' : 'hidden md:flex'
+          }`}
+        >
+          <CornerHeart className="absolute left-3 top-3 sm:left-3.5 sm:top-3.5" />
+          <CornerHeart className="absolute right-3 top-3 sm:right-3.5 sm:top-3.5" />
+          <CornerHeart className="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-3.5" />
+          <CornerHeart className="absolute bottom-3 right-3 sm:bottom-3.5 sm:right-3.5" />
+
+          <div className="min-w-0">
+            <div className="flex items-center justify-between gap-2 border-b border-[#3e2723]/25 pb-3">
+              <h2 className="font-display text-xl font-bold text-[#3e2723] sm:text-2xl">
+                Entry details
+              </h2>
+              {selected && (
+                <span className="shrink-0 font-type text-[11px] font-bold text-[#6d4c41] sm:text-xs">
+                  {formatDate(selected.visit_date)}
+                </span>
+              )}
+            </div>
 
             {selected ? (
               <article className="mt-4 flex min-w-0 flex-1 flex-col">
-                <PolaroidStack entry={selected} />
+                <div className="rounded-xl border border-[#3e2723]/25 bg-[#f9e1e6]/45 p-2.5 sm:p-3">
+                  <PolaroidStack entry={selected} />
+                </div>
 
-                <div className="mt-5 space-y-3 text-sm">
+                <div className="mt-4 space-y-3 text-sm sm:mt-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 sm:gap-3">
-                      <span className="font-display font-bold text-espresso">Rating</span>
+                      <span className="font-display font-bold text-[#3e2723]">Rating</span>
                       <BeanRating value={selected.rating || 0} size={16} />
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-1.5 font-type">
                       <button
                         type="button"
                         onClick={() => setEditingEntry(selected)}
-                        className="flex items-center gap-1 rounded border border-vintage bg-paper px-2.5 py-1 text-xs text-roast hover:border-sakura hover:text-espresso"
+                        className="flex items-center gap-1 rounded-full border border-[#3e2723] bg-white px-2.5 py-1 text-xs font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3"
                       >
                         <Pencil className="h-3.5 w-3.5" /> Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => onDelete(selected.id)}
-                        className="flex items-center gap-1 rounded border border-vintage bg-paper px-2.5 py-1 text-xs text-roast hover:border-sakura hover:text-[#b5655f]"
+                        className="flex items-center gap-1 rounded-full border border-[#3e2723] bg-white px-2.5 py-1 text-xs font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3"
                       >
                         <Trash2 className="h-3.5 w-3.5" /> Delete
                       </button>
                     </div>
                   </div>
 
-                  <div className="space-y-2 border-y border-vintage/60 py-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                  <div className="space-y-2 rounded-xl border border-[#3e2723]/30 bg-white/85 p-3 sm:p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-display font-bold text-espresso">Treat</span>
+                        <span className="font-display font-bold text-[#3e2723]">Treat</span>
                         <Pill>{selected.item_type}</Pill>
                       </div>
                       {selected.price !== null && selected.price !== undefined && (
                         <div className="flex items-center gap-1.5">
-                          <span className="font-display text-xs font-bold text-mocha">Price:</span>
-                          <span className="rounded-md bg-espresso px-2.5 py-0.5 font-type text-xs font-bold text-parchment">
+                          <span className="font-type text-xs font-bold text-[#6d4c41]">Price:</span>
+                          <span className="rounded-full bg-[#3e2723] px-2.5 py-0.5 font-type text-xs font-bold text-[#fdfbf7] sm:px-3">
                             ₱{Number(selected.price).toFixed(2)}
                           </span>
                         </div>
@@ -307,9 +442,14 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
 
                     {selected.entry_tags && selected.entry_tags.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span className="mr-1 font-display text-xs font-bold text-espresso">Flavor tags:</span>
+                        <span className="mr-1 font-display text-xs font-bold text-[#3e2723]">
+                          Flavor tags:
+                        </span>
                         {selected.entry_tags.map((t) => (
-                          <span key={t.id} className="rounded border border-vintage bg-paper px-2 py-0.5 text-[11px] text-roast">
+                          <span
+                            key={t.id}
+                            className="rounded-full border border-[#3e2723]/30 bg-[#fdfbf7] px-2.5 py-0.5 font-type text-[11px] font-bold text-[#3e2723]"
+                          >
                             #{t.tag_name}
                           </span>
                         ))}
@@ -317,59 +457,72 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
                     )}
                   </div>
 
-                  <div>
-                    <span className="font-display font-bold text-espresso">Tasting notes</span>
-                    <p className="mt-1 font-type text-roast">{selected.tasting_notes || 'No notes for this visit.'}</p>
+                  <div className="rounded-xl border border-[#3e2723]/30 bg-white/85 p-3 sm:p-3.5">
+                    <span className="font-display font-bold text-[#3e2723]">Tasting notes</span>
+                    <p className="mt-1 font-type text-[#3e2723]">
+                      {selected.tasting_notes || 'No notes for this visit.'}
+                    </p>
                   </div>
                 </div>
               </article>
             ) : (
-              <p className="mt-6 flex-1 text-sm text-mocha">Pick a stamp or log a visit to see its details here.</p>
+              <p className="mt-6 flex-1 font-type text-sm text-[#6d4c41]">
+                Pick a stamp or log a visit to see its details here.
+              </p>
             )}
           </div>
 
           <button
             type="button"
             onClick={onNew}
-            className="mt-6 flex items-center justify-center gap-2 self-end rounded-md bg-espresso px-4 py-2.5 text-sm font-medium text-parchment transition-colors hover:bg-roast"
+            className="mt-6 flex items-center justify-center gap-2 self-end rounded-full border border-[#3e2723] bg-[#3e2723] px-4 py-2 font-type text-xs font-bold text-[#fdfbf7] shadow-md transition-colors hover:bg-[#5d4037] sm:px-5 sm:py-2.5 sm:text-sm"
           >
-            <Plus className="h-4 w-4" /> Stamp new visit
+            <Plus className="h-4 w-4 text-[#f9e1e6]" /> Stamp new visit
           </button>
         </div>
       </section>
 
       {/* Recent visits section */}
-      <section aria-labelledby="recent-h" className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2.5">
-            <h2 id="recent-h" className="font-display text-2xl font-bold text-espresso">Recent visits</h2>
-            <span className="rounded-full bg-espresso/10 px-2.5 py-0.5 font-type text-xs font-bold text-espresso">
+      <section aria-labelledby="recent-h" className="min-w-0 w-full space-y-3.5 sm:space-y-4">
+        <div className="flex min-w-0 w-full flex-col gap-2.5 rounded-2xl border border-[#3e2723]/40 bg-[#f9e1e6]/70 p-3 sm:gap-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-2">
+            <h2
+              id="recent-h"
+              className="font-display text-lg font-bold text-[#3e2723] sm:text-2xl"
+            >
+              Recent visits
+            </h2>
+            <span className="rounded-full border border-[#3e2723] bg-[#3e2723] px-2 py-0.5 font-type text-[11px] font-bold text-[#fdfbf7] sm:px-2.5 sm:text-xs">
               {filteredRecentEntries.length}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 font-type text-xs">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-mocha" />
+          {/* Single-row search + filter on 380px mobile */}
+          <div className="flex w-full min-w-0 items-center gap-1.5 font-type text-[11px] sm:w-auto sm:gap-2 sm:text-xs">
+            <div className="relative min-w-0 flex-1 sm:w-56 sm:flex-initial">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6d4c41]" />
               <input
                 type="text"
                 placeholder="Search café, area, notes..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="rounded-lg border border-vintage bg-white py-1.5 pl-8 pr-3 text-espresso focus:border-espresso focus:outline-none"
+                className="w-full min-w-0 rounded-full border border-[#3e2723]/35 bg-white py-1.5 pl-8 pr-2.5 text-[11px] text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:px-3.5 sm:pl-8 sm:text-xs"
               />
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <Filter className="h-3.5 w-3.5 text-mocha" />
+            <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+              <Filter className="h-3.5 w-3.5 shrink-0 text-[#3e2723]" />
               <select
                 value={treatFilter}
                 onChange={(e) => setTreatFilter(e.target.value)}
-                className="rounded-lg border border-vintage bg-white px-2.5 py-1.5 text-espresso focus:border-espresso focus:outline-none"
+                aria-label="Filter by treat type"
+                className="max-w-[104px] rounded-full border border-[#3e2723]/35 bg-white px-2 py-1.5 text-[11px] font-bold text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:max-w-none sm:px-3 sm:text-xs"
               >
                 <option value="All">All Treats</option>
                 {ITEM_TYPES.map((t) => (
-                  <option key={t} value={t}>{t}</option>
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
                 ))}
               </select>
             </div>
@@ -377,57 +530,68 @@ export default function Passport({ entries, explorerName, user, loading, onRenam
         </div>
 
         {entries.length === 0 ? (
-          <p className="mt-3 text-sm text-mocha">Your visit log is empty.</p>
+          <p className="mt-3 font-type text-sm text-[#6d4c41]">Your visit log is empty.</p>
         ) : filteredRecentEntries.length === 0 ? (
-          <div className="rounded-xl border border-vintage bg-white p-8 text-center font-type text-xs text-mocha">
+          <div className="rounded-2xl border border-[#3e2723]/30 bg-white p-8 text-center font-type text-xs text-[#6d4c41]">
             No visits match your search or filter criteria.
           </div>
         ) : (
-          <div className="max-h-[540px] overflow-y-auto rounded-xl border border-vintage/60 bg-parchment/40 p-3 pr-2">
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredRecentEntries.map((e) => (
-                <li key={e.id}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedId(e.id);
-                      const idx = entries.findIndex((item) => item.id === e.id);
-                      if (idx !== -1) setStampPage(Math.floor(idx / STAMPS_PER_PAGE) + 1);
-                      setMobileTab('right');
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
-                    }}
-                    className={`flex h-full w-full flex-col rounded-lg border bg-white p-4 text-left transition-colors hover:border-sakura ${
-                      selected?.id === e.id ? 'border-espresso ring-1 ring-espresso' : 'border-vintage'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="truncate font-display text-lg font-bold text-espresso">{e.cafes?.name}</h3>
-                        <p className="text-xs text-latte">{e.cafes?.neighborhood || 'Neighborhood not set'}</p>
+          <div className="max-h-[540px] min-w-0 w-full overflow-y-auto overflow-x-hidden rounded-2xl border border-[#3e2723]/30 bg-[#fdfbf7] p-2.5 sm:p-3">
+            <ul className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+              {filteredRecentEntries.map((e) => {
+                const cafeName = e.cafes?.name || e.cafe_name || 'Local Café';
+                const areaName = e.cafes?.neighborhood || e.neighborhood || 'Neighborhood not set';
+                return (
+                  <li key={e.id} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(e.id);
+                        const idx = entries.findIndex((item) => item.id === e.id);
+                        if (idx !== -1) setStampPage(Math.floor(idx / STAMPS_PER_PAGE) + 1);
+                        setMobileTab('right');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
+                      className={`flex h-full w-full min-w-0 flex-col rounded-2xl border p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#3e2723] sm:p-4 ${
+                        selected?.id === e.id
+                          ? 'border-[#3e2723] bg-[#f9e1e6]/40 shadow-md'
+                          : 'border-[#3e2723]/25 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="truncate font-display text-base font-bold text-[#3e2723] sm:text-lg">
+                            {cafeName}
+                          </h3>
+                          <p className="truncate font-type text-xs text-[#6d4c41]">{areaName}</p>
+                        </div>
+                        <Pill>{e.item_type}</Pill>
                       </div>
-                      <Pill>{e.item_type}</Pill>
-                    </div>
-                    <div className="mt-3 flex items-center justify-between">
-                      <BeanRating value={e.rating || 0} size={16} />
-                      {e.price !== null && e.price !== undefined && (
-                        <span className="font-type text-xs font-bold text-roast">₱{Number(e.price).toFixed(2)}</span>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <BeanRating value={e.rating || 0} size={16} />
+                        {e.price !== null && e.price !== undefined && (
+                          <span className="shrink-0 font-type text-xs font-bold text-[#3e2723]">
+                            ₱{Number(e.price).toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                      {e.tasting_notes && (
+                        <blockquote className="mt-3 line-clamp-2 border-l-2 border-[#3e2723] pl-3 font-type text-xs italic text-[#3e2723] sm:text-sm">
+                          {e.tasting_notes}
+                        </blockquote>
                       )}
-                    </div>
-                    {e.tasting_notes && (
-                      <blockquote className="mt-3 line-clamp-2 border-l-2 border-sakura pl-3 font-type text-sm text-roast">
-                        {e.tasting_notes}
-                      </blockquote>
-                    )}
-                    <p className="mt-auto pt-3 font-type text-xs text-mocha">{formatDate(e.visit_date)}</p>
-                  </button>
-                </li>
-              ))}
+                      <p className="mt-auto pt-3 font-type text-xs text-[#6d4c41]">
+                        {formatDate(e.visit_date)}
+                      </p>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}
       </section>
 
-      {/* Modals */}
       <ReceiptModal
         open={receiptOpen}
         onClose={() => setReceiptOpen(false)}

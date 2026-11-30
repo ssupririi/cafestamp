@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react';
-import { X, KeyRound, Check, Camera, Trash2, User } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { X, KeyRound, Check, Camera, Trash2, User, Settings, Coffee } from 'lucide-react';
 import { supabase } from '../services/supabase';
 
 // Client-side helper to resize avatar to a crisp 160x160 JPEG (< 15KB)
@@ -63,6 +63,35 @@ export default function AccountSettingsModal({ open, initialTab, user, onClose, 
 
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (open) {
+      setActiveTab(initialTab || 'profile');
+      setExplorerName(user?.user_metadata?.explorer_name || '');
+      setBio(user?.user_metadata?.bio || '');
+      setAvatarUrl(user?.user_metadata?.avatar_url || '');
+      setAvatarFile(null);
+      setAvatarRemoved(false);
+      setConnectedSocials(
+        user?.user_metadata?.connected_socials || {
+          instagram: '',
+          tiktok: '',
+          threads: '',
+        }
+      );
+      setErrorMessage('');
+      setStatusMessage('');
+    }
+  }, [open, initialTab, user]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const handleAvatarSelect = (e) => {
@@ -71,7 +100,6 @@ export default function AccountSettingsModal({ open, initialTab, user, onClose, 
     setErrorMessage('');
     setAvatarFile(file);
     setAvatarRemoved(false);
-    // Instant local preview using lightweight ObjectURL (zero base64 memory bloat)
     setAvatarUrl(URL.createObjectURL(file));
   };
 
@@ -112,7 +140,6 @@ export default function AccountSettingsModal({ open, initialTab, user, onClose, 
           .from('avatars')
           .getPublicUrl(filePath);
 
-        // Cache-busting query string so updated avatars show immediately
         finalAvatarUrl = `${publicUrlData.publicUrl}?t=${Date.now()}`;
       }
 
@@ -181,71 +208,123 @@ export default function AccountSettingsModal({ open, initialTab, user, onClose, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-espresso/50 p-3 sm:p-4 backdrop-blur-xs">
-      <div className="relative flex w-full max-w-md flex-col rounded-2xl border-4 border-espresso bg-[#fdfbf7] p-5 sm:p-6 shadow-2xl text-espresso font-type">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-espresso/20 pb-3">
-          <h2 className="font-display text-xl font-bold text-espresso">Account Settings</h2>
-          <button type="button" onClick={onClose} className="rounded p-1 hover:bg-espresso/10">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-2 border-b border-vintage py-2.5">
-          {[
-            { id: 'profile', label: 'Profile' },
-            { id: 'account', label: 'Account & Security' },
-            { id: 'socials', label: 'Socials' },
-          ].map((tab) => (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Account Settings"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#3e2723]/65 p-4 backdrop-blur-xs"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md overflow-hidden rounded-3xl border-4 border-[#3e2723] bg-[#fdfbf7] text-[#3e2723] shadow-2xl"
+      >
+        {/* Top Bar + Striped Awning Strip (Matches App.jsx Auth Modal) */}
+        <div className="bg-[#3e2723] text-[#fdfbf7]">
+          <div className="flex items-center justify-between px-5 py-3">
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#f9e1e6]/60 bg-[#5d4037] text-[#f9e1e6]">
+                <Coffee className="h-3.5 w-3.5" />
+              </span>
+              <span className="font-display text-sm font-bold uppercase tracking-widest">
+                CAFESTAMP
+              </span>
+            </div>
             <button
-              key={tab.id}
               type="button"
-              onClick={() => {
-                setActiveTab(tab.id);
-                setErrorMessage('');
-                setStatusMessage('');
-              }}
-              className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${
-                activeTab === tab.id
-                  ? 'bg-espresso text-parchment'
-                  : 'bg-paper text-roast hover:bg-mist'
-              }`}
+              onClick={onClose}
+              aria-label="Close account settings"
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-[#fdfbf7]/30 text-[#fdfbf7] transition-colors hover:border-[#f9e1e6] hover:text-[#f9e1e6]"
             >
-              {tab.label}
+              <X className="h-4 w-4" />
             </button>
-          ))}
+          </div>
+          <div
+            className="h-3 w-full"
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(90deg, #3e2723 0px, #3e2723 16px, #f7dce1 16px, #f7dce1 32px)',
+            }}
+          />
         </div>
 
-        {/* Tab Content */}
-        <div className="pt-4">
+        {/* Blush-to-Cream Body */}
+        <div className="max-h-[82vh] overflow-y-auto bg-gradient-to-b from-[#f9e1e6] via-[#fdfbf7] to-[#fdfbf7] px-6 pb-6 pt-5 font-type">
+          {/* Emblem Header */}
+          <div className="flex flex-col items-center text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#3e2723] bg-white/90 text-[#3e2723] shadow-xs">
+              <Settings className="h-5 w-5" />
+            </div>
+            <p className="mt-2.5 text-[10px] uppercase tracking-[0.2em] text-[#6d4c41]">
+              OFFICIAL TRAVEL LOG
+            </p>
+            <h2 className="font-display text-2xl font-bold text-[#3e2723] sm:text-3xl">
+              Account Settings
+            </h2>
+            <p className="mt-1 text-xs text-[#5d4037]">
+              Manage your explorer credentials, profile, and socials
+            </p>
+          </div>
+
+          {/* Pill Tab Switcher */}
+          <div className="mx-auto mt-4 grid max-w-[300px] grid-cols-3 rounded-full border-2 border-[#3e2723] bg-white p-0.5 text-xs">
+            {[
+              { id: 'profile', label: 'Profile' },
+              { id: 'account', label: 'Security' },
+              { id: 'socials', label: 'Socials' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setErrorMessage('');
+                  setStatusMessage('');
+                }}
+                className={`rounded-full py-1 font-bold transition-colors ${
+                  activeTab === tab.id
+                    ? 'bg-[#3e2723] text-[#fdfbf7]'
+                    : 'text-[#5d4037] hover:text-[#3e2723]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
           {errorMessage && (
-            <div className="mb-3 rounded border border-sakura bg-blush/50 p-2.5 text-xs text-espresso">
+            <div
+              role="alert"
+              className="mt-4 rounded-xl border border-[#3e2723] bg-[#f9e1e6] p-3 text-xs text-[#3e2723]"
+            >
               {errorMessage}
             </div>
           )}
+
           {statusMessage && (
-            <div className="mb-3 flex items-center gap-1.5 rounded border border-emerald-400 bg-emerald-50 p-2.5 text-xs text-emerald-800">
-              <Check className="h-4 w-4 shrink-0 text-emerald-600" />
-              {statusMessage}
+            <div
+              role="status"
+              className="mt-4 flex items-center gap-1.5 rounded-xl border border-[#688e68] bg-[#e8efe8] p-3 text-xs text-[#3e2723]"
+            >
+              <Check className="h-4 w-4 shrink-0 text-[#4c704c]" />
+              <span>{statusMessage}</span>
             </div>
           )}
 
           {activeTab === 'profile' && (
-            <form onSubmit={handleSaveProfile} className="space-y-3.5 text-xs">
-              {/* Avatar Upload & Preview */}
-              <div className="flex items-center gap-4 rounded-xl border border-vintage bg-paper/60 p-3">
-                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-espresso bg-mist flex items-center justify-center text-roast">
+            <form onSubmit={handleSaveProfile} className="mt-4 space-y-3.5 text-xs sm:text-sm">
+              <div className="flex items-center gap-3.5 rounded-xl border-2 border-[#3e2723]/30 bg-white/90 p-3">
+                <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#3e2723] bg-[#f9e1e6]/70 text-[#3e2723]">
                   {avatarUrl ? (
                     <img src={avatarUrl} alt="Avatar preview" className="h-full w-full object-cover" />
                   ) : (
-                    <User className="h-8 w-8" strokeWidth={1.3} />
+                    <User className="h-7 w-7" strokeWidth={1.4} />
                   )}
                 </div>
 
-                <div className="flex-1 space-y-1.5">
-                  <p className="font-bold text-espresso">Passport Photo</p>
-                  <div className="flex flex-wrap gap-2">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <p className="text-xs font-bold text-[#3e2723]">Passport Photo</p>
+                  <div className="flex flex-wrap gap-1.5">
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -256,60 +335,61 @@ export default function AccountSettingsModal({ open, initialTab, user, onClose, 
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1 rounded border border-espresso bg-white px-2.5 py-1 font-bold text-espresso hover:bg-blush/40"
+                      className="inline-flex items-center gap-1 rounded-full border border-[#3e2723] bg-[#f9e1e6] px-2.5 py-1 text-[11px] font-bold text-[#3e2723] transition-colors hover:bg-[#f7dce1]"
                     >
-                      <Camera className="h-3.5 w-3.5 text-sakura" />
+                      <Camera className="h-3 w-3" />
                       {avatarUrl ? 'Change' : 'Upload'}
                     </button>
                     {avatarUrl && (
                       <button
                         type="button"
                         onClick={handleRemoveAvatar}
-                        className="inline-flex items-center gap-1 rounded border border-vintage bg-white px-2.5 py-1 text-roast hover:border-sakura hover:text-[#b5655f]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/35 bg-white px-2.5 py-1 text-[11px] text-[#5d4037] transition-colors hover:border-[#3e2723] hover:text-[#3e2723]"
                       >
-                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                        <Trash2 className="h-3 w-3" /> Remove
                       </button>
                     )}
                   </div>
-                  <p className="text-[10px] text-mocha">Auto-optimized for fast loading.</p>
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-espresso mb-1">Explorer Name</label>
-                <input
-                  type="text"
-                  maxLength={28}
-                  value={explorerName}
-                  onChange={(e) => setExplorerName(e.target.value)}
-                  placeholder="Your explorer display name"
-                  className="w-full rounded border border-vintage bg-white px-3 py-2 text-espresso focus:border-sakura focus:outline-none"
-                />
+                <label htmlFor="settings-explorer-name" className="block text-xs font-bold text-[#3e2723]">
+                  Explorer Name
+                </label>
+                <div className="relative mt-1">
+                  <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6d4c41]" />
+                  <input
+                    id="settings-explorer-name"
+                    type="text"
+                    maxLength={28}
+                    value={explorerName}
+                    onChange={(e) => setExplorerName(e.target.value)}
+                    placeholder="e.g., Ishi"
+                    className="w-full rounded-xl border-2 border-[#3e2723]/35 bg-white py-2 pl-9 pr-3 text-xs text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:text-sm"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block font-bold text-espresso mb-1">Bio</label>
+                <label htmlFor="settings-explorer-bio" className="block text-xs font-bold text-[#3e2723]">
+                  Bio
+                </label>
                 <textarea
+                  id="settings-explorer-bio"
                   rows={2}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder="Tell us a bit about your coffee journey..."
-                  className="w-full rounded border border-vintage bg-white px-3 py-2 text-espresso focus:border-sakura focus:outline-none resize-none"
+                  className="mt-1 w-full resize-none rounded-xl border-2 border-[#3e2723]/35 bg-white px-3 py-2 text-xs text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:text-sm"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded border border-vintage px-4 py-1.5 font-medium text-espresso hover:bg-espresso/5"
-                >
-                  Cancel
-                </button>
+              <div className="border-t border-dashed border-[#6d4c41]/35 pt-3.5">
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded bg-espresso px-5 py-1.5 font-medium text-parchment hover:bg-roast disabled:opacity-50"
+                  className="flex w-full items-center justify-center rounded-full border-2 border-[#3e2723] bg-[#3e2723] py-2.5 text-xs font-bold text-[#fdfbf7] shadow-md transition-colors hover:bg-[#5d4037] disabled:opacity-50 sm:text-sm"
                 >
                   {saving ? 'Saving...' : 'Save Profile'}
                 </button>
@@ -318,55 +398,59 @@ export default function AccountSettingsModal({ open, initialTab, user, onClose, 
           )}
 
           {activeTab === 'account' && (
-            <form onSubmit={handleUpdatePassword} className="space-y-3.5 text-xs">
+            <form onSubmit={handleUpdatePassword} className="mt-4 space-y-3.5 text-xs sm:text-sm">
               <div>
-                <label className="block font-bold text-espresso mb-1">Email Address</label>
+                <label htmlFor="settings-account-email" className="block text-xs font-bold text-[#3e2723]">
+                  Email Address
+                </label>
                 <input
+                  id="settings-account-email"
                   type="text"
                   disabled
                   value={user?.email || ''}
-                  className="w-full rounded border border-vintage bg-mist/50 px-3 py-2 text-espresso opacity-80 cursor-not-allowed"
+                  className="mt-1 w-full cursor-not-allowed rounded-xl border-2 border-[#3e2723]/25 bg-white/75 px-3 py-2 text-xs text-[#6d4c41] sm:text-sm"
                 />
               </div>
 
-              <div className="border-t border-vintage pt-3 space-y-2.5">
-                <p className="font-bold text-espresso flex items-center gap-1.5">
-                  <KeyRound className="h-4 w-4 text-sakura" /> Change Password
-                </p>
-                <div>
-                  <label className="block text-roast mb-1">New Password</label>
+              <div>
+                <label htmlFor="settings-new-password" className="block text-xs font-bold text-[#3e2723]">
+                  New Password
+                </label>
+                <div className="relative mt-1">
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6d4c41]" />
                   <input
+                    id="settings-new-password"
                     type="password"
-                    placeholder="At least 6 characters"
+                    placeholder="••••••••"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full rounded border border-vintage bg-white px-3 py-2 text-espresso focus:border-sakura focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-roast mb-1">Confirm New Password</label>
-                  <input
-                    type="password"
-                    placeholder="Re-enter new password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded border border-vintage bg-white px-3 py-2 text-espresso focus:border-sakura focus:outline-none"
+                    className="w-full rounded-xl border-2 border-[#3e2723]/35 bg-white py-2 pl-9 pr-3 text-xs text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:text-sm"
                   />
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded border border-vintage px-4 py-1.5 font-medium text-espresso hover:bg-espresso/5"
-                >
-                  Cancel
-                </button>
+              <div>
+                <label htmlFor="settings-confirm-password" className="block text-xs font-bold text-[#3e2723]">
+                  Confirm New Password
+                </label>
+                <div className="relative mt-1">
+                  <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6d4c41]" />
+                  <input
+                    id="settings-confirm-password"
+                    type="password"
+                    placeholder="••••••••"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full rounded-xl border-2 border-[#3e2723]/35 bg-white py-2 pl-9 pr-3 text-xs text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-dashed border-[#6d4c41]/35 pt-3.5">
                 <button
                   type="submit"
                   disabled={saving || !newPassword}
-                  className="rounded bg-espresso px-5 py-1.5 font-medium text-parchment hover:bg-roast disabled:opacity-50"
+                  className="flex w-full items-center justify-center rounded-full border-2 border-[#3e2723] bg-[#3e2723] py-2.5 text-xs font-bold text-[#fdfbf7] shadow-md transition-colors hover:bg-[#5d4037] disabled:opacity-50 sm:text-sm"
                 >
                   {saving ? 'Updating...' : 'Update Password'}
                 </button>
@@ -375,51 +459,60 @@ export default function AccountSettingsModal({ open, initialTab, user, onClose, 
           )}
 
           {activeTab === 'socials' && (
-            <form onSubmit={handleSaveSocials} className="space-y-3 text-xs">
-              <p className="font-bold text-espresso">Connected Social Handles</p>
+            <form onSubmit={handleSaveSocials} className="mt-4 space-y-3.5 text-xs sm:text-sm">
               <div>
-                <label className="block text-roast mb-1">Instagram Handle / Link</label>
+                <label htmlFor="settings-ig-handle" className="block text-xs font-bold text-[#3e2723]">
+                  Instagram Handle / Link
+                </label>
                 <input
+                  id="settings-ig-handle"
                   type="text"
                   placeholder="@yourusername"
                   value={connectedSocials.instagram}
-                  onChange={(e) => setConnectedSocials({ ...connectedSocials, instagram: e.target.value })}
-                  className="w-full rounded border border-vintage bg-white px-3 py-1.5 text-espresso focus:border-sakura focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-roast mb-1">TikTok Handle</label>
-                <input
-                  type="text"
-                  placeholder="@yourusername"
-                  value={connectedSocials.tiktok}
-                  onChange={(e) => setConnectedSocials({ ...connectedSocials, tiktok: e.target.value })}
-                  className="w-full rounded border border-vintage bg-white px-3 py-1.5 text-espresso focus:border-sakura focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-roast mb-1">Threads Handle</label>
-                <input
-                  type="text"
-                  placeholder="@yourusername"
-                  value={connectedSocials.threads}
-                  onChange={(e) => setConnectedSocials({ ...connectedSocials, threads: e.target.value })}
-                  className="w-full rounded border border-vintage bg-white px-3 py-1.5 text-espresso focus:border-sakura focus:outline-none"
+                  onChange={(e) =>
+                    setConnectedSocials({ ...connectedSocials, instagram: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-xl border-2 border-[#3e2723]/35 bg-white px-3 py-2 text-xs text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:text-sm"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded border border-vintage px-4 py-1.5 font-medium text-espresso hover:bg-espresso/5"
-                >
-                  Cancel
-                </button>
+              <div>
+                <label htmlFor="settings-tt-handle" className="block text-xs font-bold text-[#3e2723]">
+                  TikTok Handle
+                </label>
+                <input
+                  id="settings-tt-handle"
+                  type="text"
+                  placeholder="@yourusername"
+                  value={connectedSocials.tiktok}
+                  onChange={(e) =>
+                    setConnectedSocials({ ...connectedSocials, tiktok: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-xl border-2 border-[#3e2723]/35 bg-white px-3 py-2 text-xs text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="settings-th-handle" className="block text-xs font-bold text-[#3e2723]">
+                  Threads Handle
+                </label>
+                <input
+                  id="settings-th-handle"
+                  type="text"
+                  placeholder="@yourusername"
+                  value={connectedSocials.threads}
+                  onChange={(e) =>
+                    setConnectedSocials({ ...connectedSocials, threads: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-xl border-2 border-[#3e2723]/35 bg-white px-3 py-2 text-xs text-[#3e2723] focus:border-[#3e2723] focus:outline-none sm:text-sm"
+                />
+              </div>
+
+              <div className="border-t border-dashed border-[#6d4c41]/35 pt-3.5">
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded bg-espresso px-5 py-1.5 font-medium text-parchment hover:bg-roast"
+                  className="flex w-full items-center justify-center rounded-full border-2 border-[#3e2723] bg-[#3e2723] py-2.5 text-xs font-bold text-[#fdfbf7] shadow-md transition-colors hover:bg-[#5d4037] disabled:opacity-50 sm:text-sm"
                 >
                   {saving ? 'Saving...' : 'Save Socials'}
                 </button>

@@ -9,11 +9,16 @@ import {
   ChevronRight,
   RotateCcw,
   Sticker,
+  Search,
+  X,
 } from 'lucide-react';
 import { toPng } from 'html-to-image';
 import { formatDate } from '../constants';
 import Stamp from '../components/Stamp';
-import SharePolaroidCanvas from '../components/SharePolaroidCanvas';
+import { BeanRating } from '../components/Bean';
+import ShareStampCard from '../components/ShareStampCard';
+import SharePolaroidCard from '../components/SharePolaroidCard';
+import ShareReceiptCard from '../components/ShareReceiptCard';
 import ShareStickerLayer, { StickerArtwork } from '../components/ShareStickerLayer';
 
 const STICKER_PRESETS = [
@@ -51,11 +56,20 @@ function getEntryPhotos(entry) {
   return entry.photo_url ? [entry.photo_url] : [];
 }
 
+function TypePill({ children }) {
+  return (
+    <span className="shrink-0 rounded-full border border-[#3e2723]/45 bg-[#f9e1e6] px-2.5 py-0.5 font-type text-[11px] font-bold text-[#3e2723] sm:text-xs">
+      {children}
+    </span>
+  );
+}
+
 export default function ShareStudio({ entries, user }) {
   const [selectedEntryId, setSelectedEntryId] = useState(entries[0]?.id || '');
-  const [cardTheme, setCardTheme] = useState('stamp'); // 'stamp' | 'polaroid' | 'receipt'
-  const [template, setTemplate] = useState('story'); // 'story' (9:16) | 'square' (1:1)
-  const [photoLayout, setPhotoLayout] = useState('single'); // 'single' | 'duo' | 'trio'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [cardTheme, setCardTheme] = useState('stamp');
+  const [template, setTemplate] = useState('story');
+  const [photoLayout, setPhotoLayout] = useState('single');
   const [photoIdx, setPhotoIdx] = useState(0);
   const [photoOffsets, setPhotoOffsets] = useState(DEFAULT_PHOTO_OFFSETS);
   const [stickers, setStickers] = useState([]);
@@ -63,8 +77,25 @@ export default function ShareStudio({ entries, user }) {
 
   const cardRef = useRef(null);
 
-  const selected = entries.find((e) => String(e.id) === String(selectedEntryId)) || entries[0];
-  const explorerName = user?.user_metadata?.explorer_name || 'ishi';
+  const filteredEntries = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return entries;
+    return entries.filter((e) => {
+      const name = (e.cafes?.name || e.cafe_name || '').toLowerCase();
+      const hood = (e.cafes?.neighborhood || e.neighborhood || '').toLowerCase();
+      const notes = (e.tasting_notes || '').toLowerCase();
+      const treat = (e.item_type || '').toLowerCase();
+      return (
+        name.includes(q) || hood.includes(q) || notes.includes(q) || treat.includes(q)
+      );
+    });
+  }, [entries, searchQuery]);
+
+  const selected =
+    entries.find((e) => String(e.id) === String(selectedEntryId)) ||
+    filteredEntries[0] ||
+    entries[0];
+  const explorerName = user?.user_metadata?.explorer_name || 'Explorer';
   const activeSocial = explorerName;
 
   const entryPhotos = useMemo(() => getEntryPhotos(selected), [selected]);
@@ -133,7 +164,7 @@ export default function ShareStudio({ entries, user }) {
         backgroundColor: '#fdfbf7',
       });
       const link = document.createElement('a');
-      link.download = `cafestamp-${selected?.cafes?.name || 'visit'}-${template}.png`;
+      link.download = `cafestamp-${selected?.cafes?.name || selected?.cafe_name || 'visit'}-${template}.png`;
       link.href = dataUrl;
       link.click();
       return dataUrl;
@@ -159,18 +190,19 @@ export default function ShareStudio({ entries, user }) {
 
       const res = await fetch(dataUrl);
       const blob = await res.blob();
-      const file = new File([blob], `cafestamp-${selected?.cafes?.name || 'visit'}.png`, { type: 'image/png' });
+      const cafeTitle = selected?.cafes?.name || selected?.cafe_name || 'visit';
+      const file = new File([blob], `cafestamp-${cafeTitle}.png`, { type: 'image/png' });
 
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           title: 'My Café Stamp Card',
-          text: `Check out my café visit for ${selected?.cafes?.name || 'this spot'}! ☕✨ #CafeStampJourney`,
+          text: `Check out my café visit for ${cafeTitle}! ☕✨ #CafeStampJourney`,
           files: [file],
         });
       } else if (navigator.share) {
         await navigator.share({
           title: 'My Café Stamp Card',
-          text: `Check out my café visit for ${selected?.cafes?.name || 'this spot'}! ☕✨`,
+          text: `Check out my café visit for ${cafeTitle}! ☕✨`,
           url: window.location.href,
         });
       } else {
@@ -189,7 +221,7 @@ export default function ShareStudio({ entries, user }) {
 
   if (!entries.length) {
     return (
-      <div className="py-20 text-center font-type text-mocha">
+      <div className="rounded-2xl border border-[#3e2723]/30 bg-[#fdfbf7] p-10 text-center font-type text-sm text-[#6d4c41]">
         <p>No café visits logged yet! Stamp a few visits in your passport to use the Share Studio.</p>
       </div>
     );
@@ -197,40 +229,37 @@ export default function ShareStudio({ entries, user }) {
 
   const cafeDisplay = selected?.cafes?.name || selected?.cafe_name || 'Local Café';
   const neighborhood = selected?.cafes?.neighborhood || selected?.neighborhood || 'Cavite';
-  const visitDate = selected?.visit_date || '';
-  const dayNumber = visitDate ? visitDate.slice(8, 10) : '--';
-  const hasPrice = selected?.price !== null && selected?.price !== undefined;
-  const priceNum = Number(selected?.price) || 0;
-  const ratingNum = Number(selected?.rating) || 5;
 
   return (
-    <div className="space-y-6 relative">
-      {/* Top Header Bar */}
-      <div className="flex flex-col gap-4 rounded-2xl border-4 border-espresso bg-[#fdfbf7] p-5 shadow-md md:flex-row md:items-center md:justify-between">
-        <div>
+    <div className="min-w-0 w-full overflow-x-hidden space-y-6 text-[#3e2723] sm:space-y-8">
+      {/* Top Studio Bar: Theme, Ratio & Export Actions */}
+      <section className="flex min-w-0 w-full flex-col gap-3 rounded-2xl border-2 border-[#3e2723] bg-[#fdfbf7] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <Share2 className="h-6 w-6 text-espresso" />
-            <h1 className="font-display text-2xl font-bold text-espresso">Share Studio</h1>
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/40 bg-[#f9e1e6] px-2.5 py-0.5 font-type text-[10px] font-bold uppercase tracking-[0.16em] text-[#3e2723]">
+              <Sparkles className="h-2.5 w-2.5" /> Share Studio
+            </span>
           </div>
-          <p className="font-type text-xs text-mocha mt-0.5">Craft and export aesthetic café stamp cards for your stories or feed.</p>
+          <h1 className="mt-1 font-display text-xl font-bold text-[#3e2723] sm:text-2xl">
+            Card &amp; Story Maker
+          </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 font-type text-xs">
-          {/* Style Selector Tabs */}
-          <div className="inline-flex rounded-lg border border-vintage bg-white p-1 shadow-inner">
+        <div className="flex flex-wrap items-center gap-2 font-type text-xs">
+          <div className="flex items-center rounded-full border border-[#3e2723]/35 bg-[#fdfbf7] p-0.5">
             {[
-              { id: 'stamp', label: 'Passport Stamp' },
+              { id: 'stamp', label: 'Stamp' },
               { id: 'polaroid', label: 'Polaroid' },
-              { id: 'receipt', label: 'Cafe Receipt' },
+              { id: 'receipt', label: 'Receipt' },
             ].map((t) => (
               <button
                 type="button"
                 key={t.id}
                 onClick={() => setCardTheme(t.id)}
-                className={`rounded px-2.5 py-1.5 font-medium transition-colors text-center ${
+                className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold transition-colors ${
                   cardTheme === t.id
-                    ? 'bg-espresso text-parchment font-bold shadow-sm'
-                    : 'text-roast hover:text-espresso'
+                    ? 'bg-[#3e2723] text-[#fdfbf7]'
+                    : 'text-[#3e2723] hover:bg-[#f9e1e6]/70'
                 }`}
               >
                 {t.label}
@@ -238,122 +267,91 @@ export default function ShareStudio({ entries, user }) {
             ))}
           </div>
 
-          {/* Template switcher */}
-          <div className="flex rounded-lg border border-vintage bg-[#fdfbf7] p-1">
+          <div className="flex items-center rounded-full border border-[#3e2723]/35 bg-[#fdfbf7] p-0.5">
             <button
               type="button"
               onClick={() => setTemplate('story')}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 font-bold transition-colors ${
-                template === 'story' ? 'bg-espresso text-parchment' : 'text-roast hover:bg-mist'
+              className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${
+                template === 'story'
+                  ? 'bg-[#3e2723] text-[#fdfbf7]'
+                  : 'text-[#3e2723] hover:bg-[#f9e1e6]/70'
               }`}
             >
-              <Smartphone className="h-3.5 w-3.5" /> Story (9:16)
+              <Smartphone className="h-3.5 w-3.5" />
+              <span>9:16</span>
             </button>
             <button
               type="button"
               onClick={() => setTemplate('square')}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 font-bold transition-colors ${
-                template === 'square' ? 'bg-espresso text-parchment' : 'text-roast hover:bg-mist'
+              className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold transition-colors ${
+                template === 'square'
+                  ? 'bg-[#3e2723] text-[#fdfbf7]'
+                  : 'text-[#3e2723] hover:bg-[#f9e1e6]/70'
               }`}
             >
-              <LayoutTemplate className="h-3.5 w-3.5" /> Square (1:1)
+              <LayoutTemplate className="h-3.5 w-3.5" />
+              <span>1:1</span>
             </button>
           </div>
 
-          {/* Export & Share Actions */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleNativeShare}
-              disabled={exporting || !selected}
-              className="flex items-center gap-1.5 rounded-lg bg-sakura px-4 py-2 font-bold text-espresso hover:bg-sakura/80 disabled:opacity-50 transition-colors shadow-xs"
-              title="Share directly to any app"
-            >
-              <Share2 className="h-4 w-4" />
-              {exporting ? 'Preparing...' : 'Share to Socials'}
-            </button>
+          <button
+            type="button"
+            onClick={handleNativeShare}
+            disabled={exporting || !selected}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#3e2723] bg-[#f9e1e6] px-3.5 py-1.5 text-xs font-bold text-[#3e2723] transition-colors hover:bg-[#f7dce1] disabled:opacity-50"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            <span>{exporting ? 'Working...' : 'Share'}</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={exporting || !selected}
-              className="flex items-center gap-1.5 rounded-lg bg-espresso px-3.5 py-2 font-bold text-parchment hover:bg-roast disabled:opacity-50 transition-colors shadow-xs"
-            >
-              <Download className="h-4 w-4" />
-              Download PNG
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={exporting || !selected}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#3e2723] bg-[#3e2723] px-3.5 py-1.5 text-xs font-bold text-[#fdfbf7] transition-colors hover:bg-[#5d4037] disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5 text-[#f9e1e6]" />
+            <span>Save PNG</span>
+          </button>
         </div>
-      </div>
+      </section>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        {/* Left: Preview Canvas */}
-        <div className="flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border-4 border-espresso bg-espresso/10 p-4 sm:p-6 lg:col-span-2">
+      {/* Main Studio Area: Card Preview & Customization */}
+      <section className="grid min-w-0 w-full gap-6 rounded-[26px] border-2 border-[#3e2723] bg-[#fdfbf7] p-4 shadow-[0_14px_35px_-14px_rgba(62,39,35,0.22)] sm:rounded-[28px] sm:p-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="flex min-w-0 flex-col items-center justify-center rounded-2xl border border-[#3e2723]/25 bg-white/75 p-4 sm:p-6">
           <div
             ref={cardRef}
-            className={`relative w-full overflow-hidden border-4 border-espresso p-5 sm:p-8 shadow-2xl transition-all duration-300 flex flex-col justify-between ${
+            className={`relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border-2 border-[#3e2723] shadow-lg transition-all duration-300 ${
               template === 'story'
                 ? cardTheme === 'receipt'
-                  ? 'max-w-[320px] aspect-[9/16]'
-                  : 'max-w-[360px] aspect-[9/16]'
+                  ? 'aspect-[9/16] max-w-[290px] sm:max-w-[320px]'
+                  : 'aspect-[9/16] max-w-[305px] sm:max-w-[350px]'
                 : cardTheme === 'receipt'
-                ? 'max-w-[380px] aspect-square'
-                : 'max-w-[450px] aspect-square'
+                ? 'aspect-square max-w-[310px] sm:max-w-[370px]'
+                : 'aspect-square max-w-[320px] sm:max-w-[420px]'
             }`}
-            style={
-              cardTheme === 'receipt'
-                ? {
-                    backgroundColor: '#fdfbf7',
-                    backgroundImage: 'radial-gradient(circle at 50% 0%, rgba(215,204,200,0.2), transparent 70%)',
-                    color: '#3e2723',
-                  }
-                : {
-                    backgroundColor: '#FAF6F0',
-                    backgroundImage: 'radial-gradient(#e3d7cd 1px, transparent 1px)',
-                    backgroundSize: '16px 16px',
-                    color: '#3e2723',
-                  }
-            }
+            style={{
+              backgroundColor: '#fdfbf7',
+              backgroundImage:
+                cardTheme === 'receipt'
+                  ? 'radial-gradient(circle at 50% 0%, rgba(249,225,230,0.45), transparent 70%)'
+                  : 'radial-gradient(rgba(62,39,35,0.16) 0.8px, transparent 0.8px)',
+              backgroundSize: cardTheme === 'receipt' ? '100% 100%' : '18px 18px',
+              color: '#3e2723',
+            }}
           >
-            {/* 1. STAMP THEME */}
             {cardTheme === 'stamp' && selected && (
-              <>
-                <div className="flex items-center justify-between border-b border-vintage/60 pb-3 font-type text-xs text-mocha">
-                  <span className="font-display font-bold tracking-wider text-espresso flex items-center gap-1">
-                    <Sparkles className="h-3.5 w-3.5 text-sakura" /> CAFESTAMP
-                  </span>
-                  <span>@{activeSocial}</span>
-                </div>
-
-                <div className="my-auto flex flex-col items-center text-center">
-                  <div className="relative mb-4 drop-shadow-md">
-                    <Stamp entry={selected} size={template === 'story' ? 140 : 110} animate={false} />
-                  </div>
-
-                  <h3 className="font-display text-2xl font-bold text-espresso">{cafeDisplay}</h3>
-                  <p className="font-type text-xs text-mocha">{neighborhood}</p>
-
-                  <div className="mt-3 font-mono text-sm tracking-wider text-roast">
-                    {'★'.repeat(selected.rating || 5)}
-                  </div>
-
-                  {selected.tasting_notes && (
-                    <blockquote className="mt-4 max-w-xs font-type text-xs italic text-roast bg-white/70 px-4 py-2.5 rounded-lg border border-vintage">
-                      &ldquo;{selected.tasting_notes}&rdquo;
-                    </blockquote>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between border-t border-vintage/60 pt-3 font-type text-[11px] text-mocha">
-                  <span>{formatDate(selected.visit_date)}</span>
-                  <span className="font-bold text-espresso">#CafeStampJourney</span>
-                </div>
-              </>
+              <ShareStampCard
+                entry={selected}
+                template={template}
+                activeSocial={activeSocial}
+                cafeDisplay={cafeDisplay}
+                neighborhood={neighborhood}
+              />
             )}
 
-            {/* 2. POLAROID THEME */}
             {cardTheme === 'polaroid' && selected && (
-              <SharePolaroidCanvas
+              <SharePolaroidCard
                 entry={selected}
                 photos={entryPhotos}
                 photoIdx={photoIdx}
@@ -367,257 +365,235 @@ export default function ShareStudio({ entries, user }) {
               />
             )}
 
-            {/* 3. CAFE RECEIPT THEME */}
             {cardTheme === 'receipt' && selected && (
-              <div className="flex flex-col h-full justify-between font-type text-xs text-espresso">
-                <div
-                  className="-mx-6 -mt-8 mb-3 h-3 w-[calc(100%+3rem)]"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(135deg, #f4ebe1 50%, transparent 50%), linear-gradient(225deg, #f4ebe1 50%, transparent 50%)',
-                    backgroundPosition: 'top left, top left',
-                    backgroundSize: '12px 12px',
-                    backgroundRepeat: 'repeat-x',
-                  }}
-                />
+              <ShareReceiptCard
+                entry={selected}
+                explorerName={explorerName}
+                cafeDisplay={cafeDisplay}
+              />
+            )}
 
-                <div>
-                  <div className="text-center">
-                    <h3 className="font-display text-xl font-bold tracking-wider text-espresso uppercase">
-                      CAFESTAMP
-                    </h3>
-                    <p className="mt-0.5 text-[10px] font-bold tracking-[0.2em] text-mocha uppercase">
-                      VISIT WRAP-UP
-                    </p>
-                    <p className="mt-1 text-[10px] text-roast uppercase">{formatDate(selected.visit_date)}</p>
-                  </div>
+            <ShareStickerLayer stickers={stickers} setStickers={setStickers} />
+          </div>
+        </div>
 
-                  <div className="my-2 border-t border-dashed border-mocha/50" />
+        {/* Right Column: Polaroid Layout & Stickers */}
+        <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[#3e2723]/30 bg-white/85 p-4 font-type text-xs sm:p-5">
+          <div className="space-y-4">
+            <div className="border-b border-[#3e2723]/20 pb-3">
+              <h2 className="font-display text-lg font-bold text-[#3e2723] sm:text-xl">
+                Customize card
+              </h2>
+              <p className="mt-0.5 text-xs text-[#6d4c41]">
+                Selected: <span className="font-bold text-[#3e2723]">{cafeDisplay}</span>
+              </p>
+            </div>
 
-                  <div className="space-y-0.5 text-[11px] text-roast uppercase font-mono">
-                    <div className="flex justify-between">
-                      <span>ORDER FOR:</span>
-                      <span className="font-bold text-espresso">{explorerName.toUpperCase()}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>CAFÉ SPOT:</span>
-                      <span className="max-w-[11rem] truncate font-bold text-espresso">{cafeDisplay}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>GO-TO ORDER:</span>
-                      <span>{selected.item_type || 'Coffee'}</span>
-                    </div>
-                  </div>
-
-                  <div className="my-2 border-t border-dashed border-mocha/50" />
-
-                  <div className="mb-1.5 flex justify-between text-[10px] font-bold text-mocha font-mono">
-                    <span>NO. &nbsp;CAFÉ / TREAT</span>
-                    <span>PRICE</span>
-                  </div>
-
-                  <div className="space-y-1 text-[11px] font-mono">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate font-bold text-espresso uppercase">
-                          01. {cafeDisplay}
-                        </p>
-                        <p className="pl-4 text-[10px] text-mocha">
-                          {selected.item_type} • Day {dayNumber} • {'★'.repeat(selected.rating || 0)}
-                        </p>
-                      </div>
-                      <span className="shrink-0 font-bold text-roast">
-                        {hasPrice ? `₱${priceNum.toFixed(0)}` : '—'}
-                      </span>
-                    </div>
-                    {selected.tasting_notes && (
-                      <p className="pl-4 text-[10px] italic text-mocha">
-                        Notes: "{selected.tasting_notes}"
-                      </p>
+            {cardTheme === 'polaroid' && photoCount > 1 && (
+              <div className="space-y-2 rounded-xl border border-[#3e2723]/25 bg-[#fdfbf7] p-3">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#6d4c41]">
+                  Photo layout
+                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center rounded-full border border-[#3e2723]/35 bg-[#f9e1e6]/60 p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setPhotoLayout('single')}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                        photoLayout === 'single'
+                          ? 'bg-[#3e2723] text-[#fdfbf7]'
+                          : 'text-[#3e2723] hover:bg-white/70'
+                      }`}
+                    >
+                      Single
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPhotoLayout('duo')}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                        photoLayout === 'duo'
+                          ? 'bg-[#3e2723] text-[#fdfbf7]'
+                          : 'text-[#3e2723] hover:bg-white/70'
+                      }`}
+                    >
+                      Duo
+                    </button>
+                    {photoCount >= 3 && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoLayout('trio')}
+                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                          photoLayout === 'trio'
+                            ? 'bg-[#3e2723] text-[#fdfbf7]'
+                            : 'text-[#3e2723] hover:bg-white/70'
+                        }`}
+                      >
+                        Trio
+                      </button>
                     )}
                   </div>
-                </div>
 
-                <div>
-                  <div className="my-2 border-t border-dashed border-mocha/50" />
-
-                  <div className="space-y-0.5 text-xs font-mono">
-                    <div className="flex justify-between text-[11px] text-roast">
-                      <span>VISIT COUNT:</span>
-                      <span className="font-bold">1</span>
-                    </div>
-                    <div className="flex justify-between text-[11px] text-roast">
-                      <span>BEAN RATING:</span>
-                      <span className="font-bold">{ratingNum.toFixed(1)} / 5.0</span>
-                    </div>
-                    <div className="mt-1 flex justify-between pt-1 text-sm font-bold text-espresso border-t border-dashed border-mocha/50">
-                      <span>TOTAL PAID:</span>
-                      <span>{hasPrice ? `₱${priceNum.toFixed(2)}` : '₱0.00'}</span>
-                    </div>
-                  </div>
-
-                  <div className="my-2 border-t border-dashed border-mocha/50" />
-
-                  <div className="text-center font-mono">
-                    <p className="text-[10px] tracking-widest text-mocha uppercase">
-                      CARDHOLDER COPY • KEEP STAMPING
-                    </p>
-                    <div
-                      className="mx-auto mt-1.5 h-7 w-36 opacity-85"
-                      style={{
-                        backgroundImage:
-                          'repeating-linear-gradient(90deg, #3e2723 0px, #3e2723 2px, transparent 2px, transparent 5px, #3e2723 5px, #3e2723 6px, transparent 6px, transparent 9px, #3e2723 9px, #3e2723 12px, transparent 12px, transparent 14px)',
-                      }}
-                    />
-                    <p className="mt-0.5 text-[9px] tracking-[0.25em] text-mocha">
-                      CAFESTAMP-{visitDate ? visitDate.replace(/-/g, '') : '2026'}
-                    </p>
+                  <div className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/35 bg-white px-2 py-0.5">
+                    <button
+                      type="button"
+                      onClick={prevPhoto}
+                      aria-label="Previous photo"
+                      className="rounded-full p-0.5 text-[#3e2723] hover:bg-[#f9e1e6]"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                    </button>
+                    <span className="px-1 text-[11px] font-bold">
+                      {photoIdx + 1}/{photoCount}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={nextPhoto}
+                      aria-label="Next photo"
+                      className="rounded-full p-0.5 text-[#3e2723] hover:bg-[#f9e1e6]"
+                    >
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
-
-                <div
-                  className="-mx-6 -mb-8 mt-3 h-3 w-[calc(100%+3rem)]"
-                  style={{
-                    backgroundImage:
-                      'linear-gradient(45deg, #f4ebe1 50%, transparent 50%), linear-gradient(315deg, #f4ebe1 50%, transparent 50%)',
-                    backgroundPosition: 'bottom left, bottom left',
-                    backgroundSize: '12px 12px',
-                    backgroundRepeat: 'repeat-x',
-                  }}
-                />
               </div>
             )}
 
-            {/* Custom Stickers Layer */}
-            <ShareStickerLayer stickers={stickers} setStickers={setStickers} />
-          </div>
-
-          {/* Customization Controls Below Preview */}
-          <div className="mt-4 flex w-full max-w-lg flex-wrap items-center justify-center gap-2 rounded-xl border border-vintage bg-[#fdfbf7] px-3 py-2.5 font-type text-xs text-espresso shadow-xs">
-            {cardTheme === 'polaroid' && photoCount > 1 && (
-              <>
-                <div className="inline-flex rounded-lg border border-vintage bg-white p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setPhotoLayout('single')}
-                    className={`rounded px-2 py-1 text-[11px] font-bold ${
-                      photoLayout === 'single' ? 'bg-espresso text-parchment' : 'text-roast hover:bg-mist'
-                    }`}
-                  >
-                    Single
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPhotoLayout('duo')}
-                    className={`rounded px-2 py-1 text-[11px] font-bold ${
-                      photoLayout === 'duo' ? 'bg-espresso text-parchment' : 'text-roast hover:bg-mist'
-                    }`}
-                  >
-                    Duo
-                  </button>
-                  {photoCount >= 3 && (
-                    <button
-                      type="button"
-                      onClick={() => setPhotoLayout('trio')}
-                      className={`rounded px-2 py-1 text-[11px] font-bold ${
-                        photoLayout === 'trio' ? 'bg-espresso text-parchment' : 'text-roast hover:bg-mist'
-                      }`}
-                    >
-                      Trio
-                    </button>
-                  )}
-                </div>
-
-                <div className="inline-flex items-center gap-1 rounded-lg border border-vintage bg-white px-1.5 py-0.5">
-                  <button
-                    type="button"
-                    onClick={prevPhoto}
-                    aria-label="Previous photo"
-                    className="rounded p-1 text-roast hover:bg-mist hover:text-espresso"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </button>
-                  <span className="px-1 text-[11px] font-bold">
-                    {photoIdx + 1}/{photoCount}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={nextPhoto}
-                    aria-label="Next photo"
-                    className="rounded p-1 text-roast hover:bg-mist hover:text-espresso"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </>
-            )}
-
-            <div className="flex w-full flex-col gap-2 border-t border-vintage/60 pt-2">
+            <div className="space-y-2.5 rounded-xl border border-[#3e2723]/25 bg-[#fdfbf7] p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-mocha">
-                  <Sticker className="h-3.5 w-3.5 text-sakura" /> Stickers
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#6d4c41]">
+                  <Sticker className="h-3.5 w-3.5 text-[#3e2723]" /> Stickers
                 </span>
 
                 {(stickers.length > 0 || cardTheme === 'polaroid') && (
                   <button
                     type="button"
                     onClick={handleResetCustomization}
-                    title="Reset photo positions and stickers"
-                    className="inline-flex shrink-0 items-center gap-1 rounded border border-vintage bg-paper px-2 py-1 text-[11px] font-bold text-roast hover:bg-mist hover:text-espresso"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/40 bg-[#f9e1e6]/70 px-2.5 py-0.5 text-[10px] font-bold text-[#3e2723] hover:bg-[#f9e1e6]"
                   >
                     <RotateCcw className="h-3 w-3" /> Reset
                   </button>
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-1.5">
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-8 lg:grid-cols-4">
                 {STICKER_PRESETS.map((preset) => (
                   <button
                     type="button"
                     key={preset.id}
                     onClick={() => handleAddSticker(preset)}
                     title={`Add ${preset.title} sticker`}
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-vintage bg-white hover:border-sakura hover:bg-blush/40 transition-colors"
+                    className="flex h-10 w-full items-center justify-center rounded-xl border border-[#3e2723]/30 bg-white transition-colors hover:bg-[#f9e1e6]/60"
                   >
-                    <StickerArtwork kind={preset.kind} className="h-6 w-6" />
+                    <StickerArtwork kind={preset.kind} className="h-5 w-5" />
                   </button>
                 ))}
               </div>
             </div>
           </div>
+
+          <p className="text-[11px] text-[#6d4c41]">
+            Tip: Drag stickers or Polaroid photos directly on the card preview to reposition them.
+          </p>
+        </div>
+      </section>
+
+      {/* Passport-Style Visit Picker Section (Matches Recent Visits Look) */}
+      <section aria-labelledby="studio-visits-h" className="min-w-0 w-full space-y-4">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#3e2723]/40 bg-[#f9e1e6]/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2.5">
+            <h2
+              id="studio-visits-h"
+              className="font-display text-xl font-bold text-[#3e2723] sm:text-2xl"
+            >
+              Choose visit
+            </h2>
+            <span className="rounded-full border border-[#3e2723] bg-[#3e2723] px-2.5 py-0.5 font-type text-xs font-bold text-[#fdfbf7]">
+              {filteredEntries.length}
+            </span>
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6d4c41]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search café, area, notes..."
+              aria-label="Search visited cafés"
+              className="w-full rounded-full border border-[#3e2723]/35 bg-white py-1.5 pl-8 pr-8 font-type text-xs text-[#3e2723] focus:border-[#3e2723] focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-[#6d4c41] hover:bg-[#f9e1e6] hover:text-[#3e2723]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Right: Select Entry to Share */}
-        <div className="rounded-2xl border-2 border-espresso bg-[#fdfbf7] p-6 font-type shadow-md">
-          <h3 className="font-display text-lg font-bold text-espresso">Choose Stamp to Share</h3>
-          <p className="text-xs text-mocha mt-1">Select which café visit memory you want to feature on your card.</p>
+        {filteredEntries.length === 0 ? (
+          <div className="rounded-2xl border border-[#3e2723]/30 bg-white p-8 text-center font-type text-xs text-[#6d4c41]">
+            No visited cafés match &ldquo;{searchQuery}&rdquo;.
+          </div>
+        ) : (
+          <div className="max-h-[540px] min-w-0 w-full overflow-y-auto rounded-2xl border border-[#3e2723]/30 bg-[#fdfbf7] p-3">
+            <ul className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredEntries.map((e) => {
+                const isSelected = e.id === selected?.id;
+                const cafeName = e.cafes?.name || e.cafe_name || 'Local Café';
+                const areaName = e.cafes?.neighborhood || e.neighborhood || 'Neighborhood not set';
+                return (
+                  <li key={e.id} className="min-w-0">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEntryId(e.id)}
+                      className={`flex h-full w-full min-w-0 flex-col rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:border-[#3e2723] ${
+                        isSelected
+                          ? 'border-[#3e2723] bg-[#f9e1e6]/40 shadow-md'
+                          : 'border-[#3e2723]/25 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="truncate font-display text-lg font-bold text-[#3e2723]">
+                            {cafeName}
+                          </h3>
+                          <p className="truncate font-type text-xs text-[#6d4c41]">{areaName}</p>
+                        </div>
+                        <TypePill>{e.item_type}</TypePill>
+                      </div>
 
-          <ul className="mt-4 max-h-[420px] space-y-2.5 overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-espresso/30">
-            {entries.map((e) => {
-              const isSelected = e.id === selected?.id;
-              return (
-                <li key={e.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEntryId(e.id)}
-                    className={`flex w-full items-center justify-between rounded-lg border p-3 text-left transition-colors ${
-                      isSelected
-                        ? 'border-espresso bg-blush/60 font-bold text-espresso shadow-xs'
-                        : 'border-vintage bg-white text-roast hover:border-sakura'
-                    }`}
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="truncate text-sm font-display font-bold">{e.cafes?.name}</p>
-                      <p className="text-[11px] text-mocha">{formatDate(e.visit_date)} • {e.item_type}</p>
-                    </div>
-                    <Stamp entry={e} size={42} />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <BeanRating value={e.rating || 0} size={16} />
+                        <Stamp entry={e} size={34} />
+                      </div>
+
+                      {e.tasting_notes && (
+                        <blockquote className="mt-3 line-clamp-2 border-l-2 border-[#3e2723] pl-3 font-type text-sm italic text-[#3e2723]">
+                          {e.tasting_notes}
+                        </blockquote>
+                      )}
+
+                      <div className="mt-auto flex items-center justify-between pt-3 font-type text-xs text-[#6d4c41]">
+                        <span>{formatDate(e.visit_date)}</span>
+                        {e.price !== null && e.price !== undefined && (
+                          <span className="font-bold text-[#3e2723]">
+                            ₱{Number(e.price).toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

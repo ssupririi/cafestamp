@@ -182,3 +182,24 @@
     border-right-color: var(--border);
   }
 }
+
+.notebook-paper-palette {
+  background-color: #fdfbf7 !important;
+  background-image:
+    linear-gradient(
+      to bottom,
+      rgba(249, 225, 230, 0.55),
+      rgba(253, 251, 247, 0.15) 180px,
+      transparent 320px
+    ),
+    linear-gradient(to right, rgba(247, 220, 225, 0.95) 2px, transparent 2px),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 26px,
+      rgba(62, 39, 35, 0.16) 26px,
+      rgba(62, 39, 35, 0.16) 27.5px
+    ) !important;
+  background-size: 100% 100%, 100% 100%, 100% 27.5px !important;
+  background-position: 0 0, 44px 0, 0 12px !important;
+}
