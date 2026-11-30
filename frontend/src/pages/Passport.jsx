@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Heart,
   Plus,
@@ -21,11 +21,14 @@ import { BeanRating, Bean } from '../components/Bean';
 import { ITEM_TYPES, formatDate } from '../constants';
 import ReceiptModal from '../components/ReceiptModal';
 import EditEntryModal from '../components/EditEntryModal';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 
 function Pill({ children }) {
   return (
-    <span className="shrink-0 rounded-full border border-[#3e2723]/45 bg-[#f9e1e6] px-2 py-0.5 font-type text-[11px] font-bold text-[#3e2723] sm:px-2.5 sm:text-xs">
+    <span
+      style={{ fontSize: 'clamp(10px, 1.15vw, 12px)' }}
+      className="shrink-0 rounded-full border border-[#3e2723]/45 bg-[#f9e1e6] px-2 py-0.5 font-type font-bold text-[#3e2723] sm:px-2.5"
+    >
       {children}
     </span>
   );
@@ -39,6 +42,8 @@ function CornerHeart({ className = '' }) {
     />
   );
 }
+
+const softEase = [0.22, 1, 0.36, 1];
 
 export default function Passport({
   entries,
@@ -55,10 +60,45 @@ export default function Passport({
   const [editingEntry, setEditingEntry] = useState(null);
   const [stampPage, setStampPage] = useState(1);
   const [mobileTab, setMobileTab] = useState('left');
+  const [containerWidth, setContainerWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1200
+  );
+
+  const rootRef = useRef(null);
 
   // Recent visits search and filters
   const [searchQuery, setSearchQuery] = useState('');
   const [treatFilter, setTreatFilter] = useState('All');
+
+  useEffect(() => {
+    const updateWidth = () => {
+      if (rootRef.current) {
+        setContainerWidth(rootRef.current.getBoundingClientRect().width);
+      } else if (typeof window !== 'undefined') {
+        setContainerWidth(window.innerWidth);
+      }
+    };
+
+    updateWidth();
+    const observer =
+      typeof ResizeObserver !== 'undefined' && rootRef.current
+        ? new ResizeObserver(updateWidth)
+        : null;
+
+    if (observer && rootRef.current) {
+      observer.observe(rootRef.current);
+    }
+    window.addEventListener('resize', updateWidth);
+
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', updateWidth);
+    };
+  }, []);
+
+  const stampSize = Math.round(
+    Math.min(92, Math.max(66, containerWidth * 0.082))
+  );
 
   const selected = entries.find((e) => e.id === selectedId) ?? entries[0];
 
@@ -124,7 +164,7 @@ export default function Passport({
 
   if (loading) {
     return (
-      <div className="min-w-0 w-full overflow-x-hidden space-y-8">
+      <div className="min-w-0 w-full space-y-8 overflow-x-hidden">
         <section className="grid overflow-hidden rounded-[28px] border-2 border-[#3e2723] bg-[#3e2723] p-2 shadow-xl md:grid-cols-2 md:p-2.5">
           <div className="flex min-h-[480px] flex-col items-center justify-center rounded-l-[22px] bg-[#fdfbf7] p-6 text-center sm:p-8">
             <div className="mb-4 animate-spin rounded-full border-2 border-[#3e2723] bg-[#f9e1e6] p-4 shadow-xs">
@@ -152,9 +192,14 @@ export default function Passport({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 5 }}
+      ref={rootRef}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      className="min-w-0 w-full overflow-x-hidden space-y-7 sm:space-y-10"
+      transition={{ duration: 0.35, ease: softEase }}
+      style={{
+        gap: 'clamp(24px, 3vw, 40px)',
+      }}
+      className="flex min-w-0 w-full flex-col overflow-x-hidden"
     >
       {/* Mobile Page Tab Switcher */}
       <div className="flex gap-1.5 rounded-2xl border-2 border-[#3e2723] bg-[#3e2723] p-1 font-type text-[11px] font-bold text-[#fdfbf7] shadow-md sm:p-1.5 sm:text-xs md:hidden">
@@ -187,11 +232,13 @@ export default function Passport({
       {/* Aesthetic Open Passport Book */}
       <section
         aria-label="Passport"
-        className="grid min-w-0 w-full overflow-hidden rounded-[26px] border-2 border-[#3e2723] bg-[#3e2723] p-1.5 shadow-[0_18px_45px_-12px_rgba(62,39,35,0.28)] sm:rounded-[28px] sm:p-2.5 md:grid-cols-2"
+        style={{ padding: 'clamp(6px, 1vw, 10px)' }}
+        className="grid min-w-0 w-full overflow-hidden rounded-[26px] border-2 border-[#3e2723] bg-[#3e2723] shadow-[0_18px_45px_-12px_rgba(62,39,35,0.28)] sm:rounded-[28px] md:grid-cols-2"
       >
         {/* Left Page: Passport ID & Stamps */}
         <div
-          className={`relative min-w-0 flex-col justify-between rounded-[20px] border border-[#3e2723]/25 bg-[#fdfbf7] p-4 sm:p-6 md:flex md:rounded-l-[20px] md:rounded-r-none md:border-r md:border-[#3e2723]/30 md:p-8 ${
+          style={{ padding: 'clamp(14px, 2.6vw, 32px)' }}
+          className={`relative min-w-0 flex-col justify-between rounded-[20px] border border-[#3e2723]/25 bg-[#fdfbf7] md:flex md:rounded-l-[20px] md:rounded-r-none md:border-r md:border-[#3e2723]/30 ${
             mobileTab === 'left' ? 'flex' : 'hidden md:flex'
           }`}
         >
@@ -207,7 +254,10 @@ export default function Passport({
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/40 bg-[#f9e1e6] px-2.5 py-0.5 font-type text-[10px] font-bold uppercase tracking-[0.18em] text-[#3e2723]">
                   <Sparkles className="h-2.5 w-2.5" /> Official Log
                 </span>
-                <h2 className="mt-1.5 font-display text-xl font-bold tracking-tight text-[#3e2723] sm:text-2xl">
+                <h2
+                  style={{ fontSize: 'clamp(19px, 2.2vw, 24px)' }}
+                  className="mt-1.5 font-display font-bold tracking-tight text-[#3e2723]"
+                >
                   My Passport
                 </h2>
                 <p className="font-type text-[11px] uppercase tracking-widest text-[#6d4c41]">
@@ -217,7 +267,8 @@ export default function Passport({
               <button
                 type="button"
                 onClick={() => setReceiptOpen(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#3e2723] bg-[#f9e1e6]/70 px-3 py-1.5 font-type text-[11px] font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3.5 sm:text-xs"
+                style={{ fontSize: 'clamp(10.5px, 1.15vw, 12px)' }}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#3e2723] bg-[#f9e1e6]/70 px-3 py-1.5 font-type font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3.5"
               >
                 <Receipt className="h-3.5 w-3.5" />
                 <span>Monthly Receipt</span>
@@ -225,9 +276,22 @@ export default function Passport({
             </div>
 
             {/* Passport Portrait + Structured Passport Table */}
-            <div className="mt-4 grid min-w-0 grid-cols-1 gap-3.5 rounded-xl border border-[#3e2723]/30 bg-white/80 p-3 sm:mt-5 sm:grid-cols-[104px_1fr] sm:gap-4 sm:p-3.5">
+            <div
+              style={{
+                gap: 'clamp(10px, 1.5vw, 16px)',
+                padding: 'clamp(10px, 1.3vw, 14px)',
+                marginTop: 'clamp(14px, 1.8vw, 20px)',
+              }}
+              className="grid min-w-0 grid-cols-1 rounded-xl border border-[#3e2723]/30 bg-white/80 sm:grid-cols-[104px_1fr]"
+            >
               <div className="flex flex-col items-center">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#3e2723]/45 bg-[#f9e1e6]/65 text-[#3e2723] sm:h-24 sm:w-24">
+                <div
+                  style={{
+                    width: 'clamp(76px, 8.5vw, 96px)',
+                    height: 'clamp(76px, 8.5vw, 96px)',
+                  }}
+                  className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[#3e2723]/45 bg-[#f9e1e6]/65 text-[#3e2723]"
+                >
                   {avatarUrl ? (
                     <img src={avatarUrl} alt={explorerName} className="h-full w-full object-cover" />
                   ) : (
@@ -249,7 +313,8 @@ export default function Passport({
                     onChange={(e) => onRename(e.target.value)}
                     aria-label="Explorer name"
                     maxLength={28}
-                    className="mt-0.5 w-full bg-transparent font-display text-base font-bold text-[#3e2723] focus:outline-none sm:text-lg"
+                    style={{ fontSize: 'clamp(15px, 1.7vw, 18px)' }}
+                    className="mt-0.5 w-full bg-transparent font-display font-bold text-[#3e2723] focus:outline-none"
                   />
                 </div>
 
@@ -272,7 +337,10 @@ export default function Passport({
                   <p className="font-type text-[9px] font-bold uppercase tracking-[0.16em] text-[#6d4c41]">
                     TOP FAVORITES
                   </p>
-                  <div className="mt-0.5 flex flex-wrap items-center gap-2.5 text-xs font-bold text-[#3e2723] sm:gap-3">
+                  <div
+                    style={{ gap: 'clamp(8px, 1.1vw, 12px)' }}
+                    className="mt-0.5 flex flex-wrap items-center text-xs font-bold text-[#3e2723]"
+                  >
                     <span
                       className="flex min-w-0 items-center gap-1"
                       title={topCafe ? `Most visited: ${topCafe}` : 'No visits yet'}
@@ -304,7 +372,12 @@ export default function Passport({
 
             {/* Visit Stamps Grid */}
             <div className="mt-5 flex items-center justify-between gap-2">
-              <h3 className="font-display text-lg font-bold text-[#3e2723]">Visit stamps</h3>
+              <h3
+                style={{ fontSize: 'clamp(16px, 1.7vw, 18px)' }}
+                className="font-display font-bold text-[#3e2723]"
+              >
+                Visit stamps
+              </h3>
               {totalPages > 1 && (
                 <div className="flex items-center gap-1.5 font-type text-xs text-[#6d4c41] sm:gap-2">
                   <button
@@ -337,7 +410,13 @@ export default function Passport({
                 No stamps yet. Log your first café visit to fill this page.
               </p>
             ) : (
-              <ul className="mt-3 grid min-h-[240px] grid-cols-3 items-center justify-items-center gap-x-1.5 gap-y-2.5 rounded-xl border border-[#3e2723]/30 bg-white/75 p-2.5 sm:min-h-[270px] sm:gap-x-2 sm:gap-y-3 sm:p-3">
+              <ul
+                style={{
+                  minHeight: 'clamp(220px, 24vw, 270px)',
+                  padding: 'clamp(8px, 1.1vw, 12px)',
+                }}
+                className="mt-3 grid grid-cols-3 items-center justify-items-center gap-x-1.5 gap-y-2.5 rounded-xl border border-[#3e2723]/30 bg-white/75 sm:gap-x-2 sm:gap-y-3"
+              >
                 {paginatedStamps.map((e) => {
                   const labelName = e.cafes?.name || e.cafe_name || 'Café';
                   return (
@@ -355,7 +434,7 @@ export default function Passport({
                             : ''
                         }`}
                       >
-                        <Stamp entry={e} size={86} />
+                        <Stamp entry={e} size={stampSize} />
                       </button>
                     </li>
                   );
@@ -373,7 +452,8 @@ export default function Passport({
 
         {/* Right Page: Entry Details */}
         <div
-          className={`relative min-w-0 flex-col justify-between rounded-[20px] border border-[#3e2723]/25 bg-[#fdfbf7] p-4 sm:p-6 md:flex md:rounded-r-[20px] md:rounded-l-none md:border-l-0 md:p-8 ${
+          style={{ padding: 'clamp(14px, 2.6vw, 32px)' }}
+          className={`relative min-w-0 flex-col justify-between rounded-[20px] border border-[#3e2723]/25 bg-[#fdfbf7] md:flex md:rounded-r-[20px] md:rounded-l-none md:border-l-0 ${
             mobileTab === 'right' ? 'flex' : 'hidden md:flex'
           }`}
         >
@@ -384,7 +464,10 @@ export default function Passport({
 
           <div className="min-w-0">
             <div className="flex items-center justify-between gap-2 border-b border-[#3e2723]/25 pb-3">
-              <h2 className="font-display text-xl font-bold text-[#3e2723] sm:text-2xl">
+              <h2
+                style={{ fontSize: 'clamp(19px, 2.2vw, 24px)' }}
+                className="font-display font-bold text-[#3e2723]"
+              >
                 Entry details
               </h2>
               {selected && (
@@ -394,88 +477,122 @@ export default function Passport({
               )}
             </div>
 
-            {selected ? (
-              <article className="mt-4 flex min-w-0 flex-1 flex-col">
-                <div className="rounded-xl border border-[#3e2723]/25 bg-[#f9e1e6]/45 p-2.5 sm:p-3">
-                  <PolaroidStack entry={selected} />
-                </div>
-
-                <div className="mt-4 space-y-3 text-sm sm:mt-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 sm:gap-3">
-                      <span className="font-display font-bold text-[#3e2723]">Rating</span>
-                      <BeanRating value={selected.rating || 0} size={16} />
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5 font-type">
-                      <button
-                        type="button"
-                        onClick={() => setEditingEntry(selected)}
-                        className="flex items-center gap-1 rounded-full border border-[#3e2723] bg-white px-2.5 py-1 text-xs font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3"
-                      >
-                        <Pencil className="h-3.5 w-3.5" /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(selected.id)}
-                        className="flex items-center gap-1 rounded-full border border-[#3e2723] bg-white px-2.5 py-1 text-xs font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> Delete
-                      </button>
-                    </div>
+            <AnimatePresence mode="wait">
+              {selected ? (
+                <motion.article
+                  key={selected.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2, ease: softEase }}
+                  className="mt-4 flex min-w-0 flex-1 flex-col"
+                >
+                  <div
+                    style={{ padding: 'clamp(8px, 1.1vw, 12px)' }}
+                    className="rounded-xl border border-[#3e2723]/25 bg-[#f9e1e6]/45"
+                  >
+                    <PolaroidStack entry={selected} />
                   </div>
 
-                  <div className="space-y-2 rounded-xl border border-[#3e2723]/30 bg-white/85 p-3 sm:p-3.5">
+                  <div
+                    style={{
+                      gap: 'clamp(10px, 1.2vw, 12px)',
+                      marginTop: 'clamp(14px, 1.8vw, 20px)',
+                    }}
+                    className="flex flex-col text-sm"
+                  >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-display font-bold text-[#3e2723]">Treat</span>
-                        <Pill>{selected.item_type}</Pill>
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        <span className="font-display font-bold text-[#3e2723]">Rating</span>
+                        <BeanRating value={selected.rating || 0} size={16} />
                       </div>
-                      {selected.price !== null && selected.price !== undefined && (
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-type text-xs font-bold text-[#6d4c41]">Price:</span>
-                          <span className="rounded-full bg-[#3e2723] px-2.5 py-0.5 font-type text-xs font-bold text-[#fdfbf7] sm:px-3">
-                            ₱{Number(selected.price).toFixed(2)}
+                      <div className="flex shrink-0 items-center gap-1.5 font-type">
+                        <button
+                          type="button"
+                          onClick={() => setEditingEntry(selected)}
+                          className="flex items-center gap-1 rounded-full border border-[#3e2723] bg-white px-2.5 py-1 text-xs font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3"
+                        >
+                          <Pencil className="h-3.5 w-3.5" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDelete(selected.id)}
+                          className="flex items-center gap-1 rounded-full border border-[#3e2723] bg-white px-2.5 py-1 text-xs font-bold text-[#3e2723] transition-colors hover:bg-[#f9e1e6] sm:px-3"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" /> Delete
+                        </button>
+                      </div>
+                    </div>
+
+                    <div
+                      style={{ padding: 'clamp(10px, 1.3vw, 14px)' }}
+                      className="space-y-2 rounded-xl border border-[#3e2723]/30 bg-white/85"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-display font-bold text-[#3e2723]">Treat</span>
+                          <Pill>{selected.item_type}</Pill>
+                        </div>
+                        {selected.price !== null && selected.price !== undefined && (
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-type text-xs font-bold text-[#6d4c41]">Price:</span>
+                            <span className="rounded-full bg-[#3e2723] px-2.5 py-0.5 font-type text-xs font-bold text-[#fdfbf7] sm:px-3">
+                              ₱{Number(selected.price).toFixed(2)}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      {selected.entry_tags && selected.entry_tags.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          <span className="mr-1 font-display text-xs font-bold text-[#3e2723]">
+                            Flavor tags:
                           </span>
+                          {selected.entry_tags.map((t) => (
+                            <span
+                              key={t.id}
+                              className="rounded-full border border-[#3e2723]/30 bg-[#fdfbf7] px-2.5 py-0.5 font-type text-[11px] font-bold text-[#3e2723]"
+                            >
+                              #{t.tag_name}
+                            </span>
+                          ))}
                         </div>
                       )}
                     </div>
 
-                    {selected.entry_tags && selected.entry_tags.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <span className="mr-1 font-display text-xs font-bold text-[#3e2723]">
-                          Flavor tags:
-                        </span>
-                        {selected.entry_tags.map((t) => (
-                          <span
-                            key={t.id}
-                            className="rounded-full border border-[#3e2723]/30 bg-[#fdfbf7] px-2.5 py-0.5 font-type text-[11px] font-bold text-[#3e2723]"
-                          >
-                            #{t.tag_name}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <div
+                      style={{ padding: 'clamp(10px, 1.3vw, 14px)' }}
+                      className="rounded-xl border border-[#3e2723]/30 bg-white/85"
+                    >
+                      <span className="font-display font-bold text-[#3e2723]">Tasting notes</span>
+                      <p
+                        style={{ fontSize: 'clamp(12.5px, 1.3vw, 14px)' }}
+                        className="mt-1 font-type text-[#3e2723]"
+                      >
+                        {selected.tasting_notes || 'No notes for this visit.'}
+                      </p>
+                    </div>
                   </div>
-
-                  <div className="rounded-xl border border-[#3e2723]/30 bg-white/85 p-3 sm:p-3.5">
-                    <span className="font-display font-bold text-[#3e2723]">Tasting notes</span>
-                    <p className="mt-1 font-type text-[#3e2723]">
-                      {selected.tasting_notes || 'No notes for this visit.'}
-                    </p>
-                  </div>
-                </div>
-              </article>
-            ) : (
-              <p className="mt-6 flex-1 font-type text-sm text-[#6d4c41]">
-                Pick a stamp or log a visit to see its details here.
-              </p>
-            )}
+                </motion.article>
+              ) : (
+                <p className="mt-6 flex-1 font-type text-sm text-[#6d4c41]">
+                  Pick a stamp or log a visit to see its details here.
+                </p>
+              )}
+            </AnimatePresence>
           </div>
 
           <button
             type="button"
             onClick={onNew}
-            className="mt-6 flex items-center justify-center gap-2 self-end rounded-full border border-[#3e2723] bg-[#3e2723] px-4 py-2 font-type text-xs font-bold text-[#fdfbf7] shadow-md transition-colors hover:bg-[#5d4037] sm:px-5 sm:py-2.5 sm:text-sm"
+            style={{
+              fontSize: 'clamp(12px, 1.3vw, 14px)',
+              paddingLeft: 'clamp(14px, 1.8vw, 20px)',
+              paddingRight: 'clamp(14px, 1.8vw, 20px)',
+              paddingTop: 'clamp(8px, 1vw, 10px)',
+              paddingBottom: 'clamp(8px, 1vw, 10px)',
+            }}
+            className="mt-6 flex items-center justify-center gap-2 self-end rounded-full border border-[#3e2723] bg-[#3e2723] font-type font-bold text-[#fdfbf7] shadow-md transition-colors hover:bg-[#5d4037]"
           >
             <Plus className="h-4 w-4 text-[#f9e1e6]" /> Stamp new visit
           </button>
@@ -483,12 +600,20 @@ export default function Passport({
       </section>
 
       {/* Recent visits section */}
-      <section aria-labelledby="recent-h" className="min-w-0 w-full space-y-3.5 sm:space-y-4">
-        <div className="flex min-w-0 w-full flex-col gap-2.5 rounded-2xl border border-[#3e2723]/40 bg-[#f9e1e6]/70 p-3 sm:gap-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+      <section
+        aria-labelledby="recent-h"
+        style={{ gap: 'clamp(12px, 1.4vw, 16px)' }}
+        className="flex min-w-0 w-full flex-col"
+      >
+        <div
+          style={{ padding: 'clamp(10px, 1.5vw, 16px)' }}
+          className="flex min-w-0 w-full flex-col gap-2.5 rounded-2xl border border-[#3e2723]/40 bg-[#f9e1e6]/70 sm:gap-3 lg:flex-row lg:items-center lg:justify-between"
+        >
           <div className="flex items-center gap-2">
             <h2
               id="recent-h"
-              className="font-display text-lg font-bold text-[#3e2723] sm:text-2xl"
+              style={{ fontSize: 'clamp(18px, 2.2vw, 24px)' }}
+              className="font-display font-bold text-[#3e2723]"
             >
               Recent visits
             </h2>
@@ -536,8 +661,14 @@ export default function Passport({
             No visits match your search or filter criteria.
           </div>
         ) : (
-          <div className="max-h-[540px] min-w-0 w-full overflow-y-auto overflow-x-hidden rounded-2xl border border-[#3e2723]/30 bg-[#fdfbf7] p-2.5 sm:p-3">
-            <ul className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <div
+            style={{ padding: 'clamp(8px, 1.1vw, 12px)' }}
+            className="max-h-[540px] min-w-0 w-full overflow-y-auto overflow-x-hidden rounded-2xl border border-[#3e2723]/30 bg-[#fdfbf7]"
+          >
+            <ul
+              style={{ gap: 'clamp(10px, 1.4vw, 16px)' }}
+              className="grid min-w-0 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {filteredRecentEntries.map((e) => {
                 const cafeName = e.cafes?.name || e.cafe_name || 'Local Café';
                 const areaName = e.cafes?.neighborhood || e.neighborhood || 'Neighborhood not set';
@@ -552,7 +683,8 @@ export default function Passport({
                         setMobileTab('right');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className={`flex h-full w-full min-w-0 flex-col rounded-2xl border p-3.5 text-left transition-all hover:-translate-y-0.5 hover:border-[#3e2723] sm:p-4 ${
+                      style={{ padding: 'clamp(12px, 1.5vw, 16px)' }}
+                      className={`flex h-full w-full min-w-0 flex-col rounded-2xl border text-left transition-all hover:-translate-y-0.5 hover:border-[#3e2723] ${
                         selected?.id === e.id
                           ? 'border-[#3e2723] bg-[#f9e1e6]/40 shadow-md'
                           : 'border-[#3e2723]/25 bg-white'
@@ -560,7 +692,10 @@ export default function Passport({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <h3 className="truncate font-display text-base font-bold text-[#3e2723] sm:text-lg">
+                          <h3
+                            style={{ fontSize: 'clamp(15px, 1.65vw, 18px)' }}
+                            className="truncate font-display font-bold text-[#3e2723]"
+                          >
                             {cafeName}
                           </h3>
                           <p className="truncate font-type text-xs text-[#6d4c41]">{areaName}</p>
@@ -576,7 +711,10 @@ export default function Passport({
                         )}
                       </div>
                       {e.tasting_notes && (
-                        <blockquote className="mt-3 line-clamp-2 border-l-2 border-[#3e2723] pl-3 font-type text-xs italic text-[#3e2723] sm:text-sm">
+                        <blockquote
+                          style={{ fontSize: 'clamp(11.5px, 1.25vw, 14px)' }}
+                          className="mt-3 line-clamp-2 border-l-2 border-[#3e2723] pl-3 font-type italic text-[#3e2723]"
+                        >
                           {e.tasting_notes}
                         </blockquote>
                       )}

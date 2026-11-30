@@ -10,7 +10,11 @@ export const INITIAL_GUEST_ENTRIES = [
     price: 185,
     tasting_notes: 'Velvety ceremonial oat matcha with a warm almond croissant by the window.',
     photo_url: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_uTqIImRyBgc1F0Bxl9emJ_IQ-nOim64fBKf2UC0jZCqLC89P5-pQy1yI&s=10',
-    photos: [],
+    photos: [
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_uTqIImRyBgc1F0Bxl9emJ_IQ-nOim64fBKf2UC0jZCqLC89P5-pQy1yI&s=10',
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRfssxSALbDQj3BtlFyQQveYTE18l3hjU4oCvG6fT_yAw&s=10',
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTVQLvDy1tj4DP67yiAJdFt_9p1x4gnHzh-ThoehHZGQg&s=10',
+    ],
     tags: ['oatmilk', 'cozy'],
     cafes: { id: 101, name: 'Kape & Croissant Co.', neighborhood: 'Imus' },
     entry_tags: [

@@ -1,4 +1,5 @@
-import { Heart, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { formatDate } from '../constants';
 import Stamp from './Stamp';
 
@@ -9,46 +10,149 @@ export default function ShareStampCard({
   cafeDisplay = 'Local Café',
   neighborhood = 'Cavite',
 }) {
+  const cardRef = useRef(null);
+  const [cardWidth, setCardWidth] = useState(320);
+
+  useEffect(() => {
+    const updateWidth = () => {
+      const w = cardRef.current?.getBoundingClientRect().width;
+      if (w && w > 0) setCardWidth(w);
+    };
+
+    updateWidth();
+    const observer =
+      typeof ResizeObserver !== 'undefined' && cardRef.current
+        ? new ResizeObserver(updateWidth)
+        : null;
+
+    if (observer && cardRef.current) {
+      observer.observe(cardRef.current);
+    }
+    window.addEventListener('resize', updateWidth);
+
+    return () => {
+      if (observer) observer.disconnect();
+      window.removeEventListener('resize', updateWidth);
+    };
+  }, []);
+
   if (!entry) return null;
 
+  const isSquare = template === 'square';
+  const stampSize = Math.round(
+    isSquare
+      ? Math.min(72, Math.max(46, cardWidth * 0.2))
+      : Math.min(112, Math.max(58, cardWidth * 0.3))
+  );
+
   return (
-    <div className="relative flex h-full flex-col justify-between bg-[#fdfbf7] p-4 sm:p-6">
-      <div className="relative z-10 flex items-center justify-between border-b border-[#3e2723]/25 pb-2.5 font-type text-[10px] font-bold text-[#6d4c41] sm:text-xs">
-        <span className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/40 bg-[#f9e1e6] px-2.5 py-0.5 text-[9px] uppercase tracking-[0.16em] text-[#3e2723] sm:text-[10px]">
+    <div
+      ref={cardRef}
+      style={{
+        padding: isSquare
+          ? 'clamp(10px, 3vw, 15px)'
+          : 'clamp(12px, 4.2vw, 20px)',
+      }}
+      className="relative flex h-full flex-col justify-between bg-[#fdfbf7]"
+    >
+      {/* Top Header */}
+      <div
+        style={{
+          paddingBottom: isSquare ? '5px' : 'clamp(6px, 1.8vw, 10px)',
+          fontSize: isSquare
+            ? 'clamp(8px, 2.1vw, 10px)'
+            : 'clamp(8.5px, 2.4vw, 11px)',
+        }}
+        className="relative z-10 flex shrink-0 items-center justify-between border-b border-[#3e2723]/25 font-type font-bold text-[#6d4c41]"
+      >
+        <span
+          style={{ fontSize: isSquare ? '7.5px' : 'clamp(8px, 2.1vw, 9.5px)' }}
+          className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/40 bg-[#f9e1e6] px-2 py-0.5 uppercase tracking-[0.14em] text-[#3e2723]"
+        >
           <Sparkles className="h-2.5 w-2.5" /> Stamp Card
         </span>
         <span className="max-w-[8rem] truncate text-[#3e2723]">@{activeSocial}</span>
       </div>
 
-      <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-2 py-3 text-center">
-        <div className="flex items-center justify-center">
-          <Stamp entry={entry} size={template === 'story' ? 124 : 100} animate={false} />
+      {/* Single-Column Center Stack */}
+      <div
+        style={{
+          paddingTop: isSquare ? '4px' : 'clamp(4px, 1.5vw, 10px)',
+          paddingBottom: isSquare ? '4px' : 'clamp(4px, 1.5vw, 10px)',
+          gap: isSquare ? '4px' : 'clamp(6px, 1.8vw, 10px)',
+        }}
+        className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-1 text-center"
+      >
+        <div className="flex shrink-0 items-center justify-center">
+          <Stamp entry={entry} size={stampSize} animate={false} />
         </div>
 
-        <div className="mt-3 w-full max-w-[260px] rounded-xl border border-[#3e2723]/30 bg-white/90 px-3.5 py-2.5 shadow-2xs">
-          <span className="inline-block rounded-full border border-[#3e2723]/35 bg-[#f9e1e6] px-2 py-0.5 font-type text-[9px] font-bold uppercase tracking-wider text-[#3e2723]">
+        <div
+          style={{
+            paddingLeft: isSquare ? '10px' : 'clamp(8px, 2.6vw, 12px)',
+            paddingRight: isSquare ? '10px' : 'clamp(8px, 2.6vw, 12px)',
+            paddingTop: isSquare ? '5px' : 'clamp(5px, 1.5vw, 8px)',
+            paddingBottom: isSquare ? '5px' : 'clamp(5px, 1.5vw, 8px)',
+          }}
+          className="w-full max-w-[265px] rounded-xl border border-[#3e2723]/30 bg-white/90 shadow-2xs"
+        >
+          <span
+            style={{ fontSize: isSquare ? '7px' : 'clamp(7.5px, 2vw, 9px)' }}
+            className="inline-block rounded-full border border-[#3e2723]/35 bg-[#f9e1e6] px-2 py-0.5 font-type font-bold uppercase tracking-wider text-[#3e2723]"
+          >
             {entry.item_type || 'Coffee'}
           </span>
-          <h3 className="mt-1 font-display text-lg font-bold leading-tight text-[#3e2723] sm:text-2xl">
+          <h3
+            style={{
+              fontSize: isSquare
+                ? 'clamp(14px, 4.4vw, 19px)'
+                : 'clamp(13px, 4.2vw, 18px)',
+            }}
+            className="mt-0.5 truncate font-display font-bold leading-tight text-[#3e2723]"
+          >
             {cafeDisplay}
           </h3>
-          <p className="mt-0.5 font-type text-[11px] text-[#6d4c41] sm:text-xs">
+          <p
+            style={{ fontSize: isSquare ? '7.5px' : 'clamp(8.5px, 2.3vw, 10.5px)' }}
+            className="truncate font-type text-[#6d4c41]"
+          >
             {neighborhood}
           </p>
         </div>
 
-        <div className="mt-2 rounded-full border border-[#3e2723]/30 bg-white px-3 py-0.5 font-mono text-xs text-[#3e2723] sm:text-sm">
+        <div
+          style={{
+            fontSize: isSquare ? '9px' : 'clamp(9.5px, 2.5vw, 12px)',
+          }}
+          className="rounded-full border border-[#3e2723]/30 bg-white px-2.5 py-0.5 font-mono text-[#3e2723]"
+        >
           {'★'.repeat(entry.rating || 5)}
         </div>
 
         {entry.tasting_notes && (
-          <blockquote className="mt-2.5 max-w-[265px] rounded-xl border border-[#3e2723]/25 bg-white/85 px-3.5 py-2 font-type text-[11px] italic text-[#3e2723] sm:text-xs">
+          <blockquote
+            style={{
+              paddingLeft: isSquare ? '9px' : 'clamp(8px, 2.6vw, 12px)',
+              paddingRight: isSquare ? '9px' : 'clamp(8px, 2.6vw, 12px)',
+              paddingTop: isSquare ? '4px' : 'clamp(4px, 1.3vw, 7px)',
+              paddingBottom: isSquare ? '4px' : 'clamp(4px, 1.3vw, 7px)',
+              fontSize: isSquare ? '8px' : 'clamp(8.5px, 2.4vw, 10.5px)',
+            }}
+            className="line-clamp-2 max-w-[265px] rounded-xl border border-[#3e2723]/25 bg-white/85 font-type italic leading-snug text-[#3e2723]"
+          >
             &ldquo;{entry.tasting_notes}&rdquo;
           </blockquote>
         )}
       </div>
 
-      <div className="relative z-10 flex items-center justify-between border-t border-[#3e2723]/25 pt-2.5 font-type text-[10px] font-bold text-[#6d4c41] sm:text-[11px]">
+      {/* Footer */}
+      <div
+        style={{
+          paddingTop: isSquare ? '5px' : 'clamp(6px, 1.8vw, 10px)',
+          fontSize: isSquare ? '7.5px' : 'clamp(8px, 2.2vw, 10px)',
+        }}
+        className="relative z-10 flex shrink-0 items-center justify-between border-t border-[#3e2723]/25 font-type font-bold text-[#6d4c41]"
+      >
         <span>{formatDate(entry.visit_date)}</span>
         <span className="text-[#3e2723]">#CafeStampJourney</span>
       </div>
