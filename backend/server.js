@@ -14,11 +14,15 @@ const allowedOrigins = [
   process.env.FRONTEND_URL,
 ].filter(Boolean);
 
-app.use(cors({
+const corsOptions = {
   origin: allowedOrigins,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
-}));
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json({ limit: '10mb' }));
 
@@ -247,9 +251,12 @@ app.delete('/api/entries/:id', requireAuth, async (req, res) => {
   }
 });
 
-const server = http.createServer({ maxHeaderSize: 32 * 1024 }, app);
+export default app;
 
-const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`CafeStamp backend running on port ${PORT}`);
-});
+if (!process.env.VERCEL) {
+  const server = http.createServer({ maxHeaderSize: 32 * 1024 }, app);
+  const PORT = process.env.PORT || 5000;
+  server.listen(PORT, () => {
+    console.log(`CafeStamp backend running on port ${PORT}`);
+  });
+}
