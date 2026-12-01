@@ -246,7 +246,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#f9e1e6]/55 via-[#fdfbf7] to-[#fdfbf7] text-[#3e2723] selection:bg-[#f9e1e6]">
+    <div className="min-h-dvh bg-gradient-to-b from-[#f9e1e6]/55 via-[#fdfbf7] to-[#fdfbf7] text-[#3e2723] selection:bg-[#f9e1e6]">
       <Navbar
         view={view}
         onChange={setView}
