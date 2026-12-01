@@ -77,6 +77,33 @@ function formatEntry(row) {
   };
 }
 
+async function resolveCafeId(rawName, rawNeighborhood) {
+  const cleanName = (rawName || '').trim();
+  const cleanNeighborhood = (rawNeighborhood || '').trim();
+
+  const { data: existingCafes, error: lookupErr } = await supabase
+    .from('cafes')
+    .select('id, neighborhood')
+    .ilike('name', cleanName)
+    .ilike('neighborhood', cleanNeighborhood)
+    .limit(1);
+
+  if (lookupErr) throw lookupErr;
+
+  if (existingCafes && existingCafes.length > 0) {
+    return existingCafes[0].id;
+  }
+
+  const { data: newCafe, error: cafeErr } = await supabase
+    .from('cafes')
+    .insert([{ name: cleanName, neighborhood: cleanNeighborhood }])
+    .select()
+    .single();
+
+  if (cafeErr) throw cafeErr;
+  return newCafe.id;
+}
+
 // Auth Middleware: Extracts and verifies user from Bearer token
 async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -141,25 +168,7 @@ app.post('/api/entries', requireAuth, async (req, res) => {
 
     const photos = normalizePhotos(req.body);
     const photoUrl = resolvePhotoUrl(req.body, photos);
-
-    let cafeId;
-    const { data: existingCafes } = await supabase
-      .from('cafes')
-      .select('id')
-      .ilike('name', cafe_name.trim())
-      .limit(1);
-
-    if (existingCafes && existingCafes.length > 0) {
-      cafeId = existingCafes[0].id;
-    } else {
-      const { data: newCafe, error: cafeErr } = await supabase
-        .from('cafes')
-        .insert([{ name: cafe_name.trim(), neighborhood: neighborhood?.trim() || '' }])
-        .select()
-        .single();
-      if (cafeErr) throw cafeErr;
-      cafeId = newCafe.id;
-    }
+    const cafeId = await resolveCafeId(cafe_name, neighborhood);
 
     const { data: entry, error: entryErr } = await supabase
       .from('entries')
@@ -215,24 +224,7 @@ app.put('/api/entries/:id', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'Forbidden: You do not own this stamp entry.' });
     }
 
-    let cafeId;
-    const { data: existingCafes } = await supabase
-      .from('cafes')
-      .select('id')
-      .ilike('name', cafe_name.trim())
-      .limit(1);
-
-    if (existingCafes && existingCafes.length > 0) {
-      cafeId = existingCafes[0].id;
-    } else {
-      const { data: newCafe, error: cafeErr } = await supabase
-        .from('cafes')
-        .insert([{ name: cafe_name.trim(), neighborhood: neighborhood?.trim() || '' }])
-        .select()
-        .single();
-      if (cafeErr) throw cafeErr;
-      cafeId = newCafe.id;
-    }
+    const cafeId = await resolveCafeId(cafe_name, neighborhood);
 
     const { data: updatedEntry, error: entryErr } = await supabase
       .from('entries')

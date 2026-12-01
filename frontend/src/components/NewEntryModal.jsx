@@ -180,22 +180,22 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            <div>
-              <label className="mb-1 block font-bold text-[#3e2723]">Visit Date</label>
+          <div className="grid min-w-0 grid-cols-3 gap-2">
+            <div className="min-w-0">
+              <label className="mb-1 block truncate font-bold text-[#3e2723]">Visit Date</label>
               <input
                 type="date"
                 value={visitDate}
                 onChange={(e) => setVisitDate(e.target.value)}
-                className="w-full rounded-xl border-2 border-[#3e2723] bg-white px-2.5 py-2 text-[#3e2723] focus:outline-none"
+                className="min-w-0 w-full rounded-xl border-2 border-[#3e2723] bg-white px-2 py-2 text-[11px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
               />
             </div>
-            <div>
-              <label className="mb-1 block font-bold text-[#3e2723]">Treat Type</label>
+            <div className="min-w-0">
+              <label className="mb-1 block truncate font-bold text-[#3e2723]">Treat Type</label>
               <select
                 value={itemType}
                 onChange={(e) => setItemType(e.target.value)}
-                className="w-full rounded-xl border-2 border-[#3e2723] bg-white px-2.5 py-2 text-[#3e2723] focus:outline-none"
+                className="min-w-0 w-full rounded-xl border-2 border-[#3e2723] bg-white px-2 py-2 text-[11px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
               >
                 {ITEM_TYPES.map((type) => (
                   <option key={type} value={type}>
@@ -204,8 +204,8 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
                 ))}
               </select>
             </div>
-            <div>
-              <label className="mb-1 block font-bold text-[#3e2723]">Price (₱)</label>
+            <div className="min-w-0">
+              <label className="mb-1 block truncate font-bold text-[#3e2723]">Price (₱)</label>
               <input
                 type="number"
                 step="0.01"
@@ -213,7 +213,7 @@ export default function NewEntryModal({ open, onClose, onCreate }) {
                 placeholder="0.00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="w-full rounded-xl border-2 border-[#3e2723] bg-white px-2.5 py-2 text-[#3e2723] focus:outline-none"
+                className="min-w-0 w-full rounded-xl border-2 border-[#3e2723] bg-white px-2 py-2 text-[11px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
               />
             </div>
           </div>

@@ -151,11 +151,11 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[#fdfbf7] px-4 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-[#3e2723] bg-[#f9e1e6] text-[#3e2723] shadow-xs">
+      <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-[#fdfbf7] px-4 py-8 text-center">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-[#3e2723] bg-[#f9e1e6] text-[#3e2723] shadow-xs">
           <Coffee className="h-5 w-5 animate-pulse" />
         </div>
-        <p className="mt-3 font-type text-xs font-bold uppercase tracking-widest text-[#6d4c41]">
+        <p className="mt-3 max-w-xs font-type text-xs font-bold uppercase tracking-widest text-[#6d4c41]">
           Checking passport credentials…
         </p>
       </div>

@@ -2,6 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { X, Download, Receipt, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toPng } from 'html-to-image';
 
+const isIOSDevice = () =>
+  typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
 export default function ReceiptModal({ open, onClose, entries = [], explorerName = 'Explorer' }) {
   const receiptRef = useRef(null);
   const [downloading, setDownloading] = useState(false);
@@ -64,20 +69,48 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
     .toUpperCase();
 
   const handleDownload = async () => {
-    if (!receiptRef.current) return;
+    if (!receiptRef.current || downloading) return;
     setDownloading(true);
     try {
       const dataUrl = await toPng(receiptRef.current, {
         cacheBust: true,
         pixelRatio: 2,
+        skipFonts: true,
         backgroundColor: '#fdfbf7',
       });
+
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const fileName = `cafestamp-${selectedMonth}-wrapup.png`;
+
+      if (isIOSDevice()) {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: `${monthLabel} Café Receipt`,
+            files: [file],
+          });
+          return;
+        }
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        return;
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.download = `cafestamp-${selectedMonth}-wrapup.png`;
-      link.href = dataUrl;
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
     } catch (err) {
-      console.error('Failed to generate receipt PNG:', err);
+      if (err?.name !== 'AbortError') {
+        console.error('Failed to generate receipt PNG:', err);
+        alert('Could not export receipt PNG. Please try again.');
+      }
     } finally {
       setDownloading(false);
     }

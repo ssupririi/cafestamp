@@ -200,24 +200,109 @@ export default function ShareStudio({ entries, user }) {
     ]);
   };
 
-  const handleDownload = async () => {
-    if (!cardRef.current) return null;
-    setExporting(true);
+  const isIOSDevice = () =>
+    typeof navigator !== 'undefined' &&
+    (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+  const fetchImageAsDataUrl = (url) =>
+    new Promise((resolve) => {
+      if (!url || url.startsWith('data:') || url.startsWith('blob:')) {
+        resolve(url);
+        return;
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth || img.width || 400;
+          canvas.height = img.naturalHeight || img.height || 400;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          resolve(canvas.toDataURL('image/png'));
+        } catch {
+          resolve(url);
+        }
+      };
+      img.onerror = () => resolve(url);
+      img.src = url;
+    });
+
+  const captureCardPng = async (node) => {
+    const imgs = Array.from(node.querySelectorAll('img'));
+    const originalSrcs = imgs.map((img) => img.src);
+
+    await Promise.all(
+      imgs.map(async (img) => {
+        if (img.src && !img.src.startsWith('data:') && !img.src.startsWith('blob:')) {
+          const dataUrl = await fetchImageAsDataUrl(img.src);
+          if (dataUrl && dataUrl.startsWith('data:')) {
+            img.src = dataUrl;
+          }
+        }
+      })
+    );
+
     try {
-      const dataUrl = await toPng(cardRef.current, {
+      return await toPng(node, {
         cacheBust: true,
         pixelRatio: 2,
         skipFonts: true,
         backgroundColor: '#fdfbf7',
+        imagePlaceholder:
+          'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZjllMWU2Ii8+PC9zdmc+',
       });
+    } finally {
+      imgs.forEach((img, i) => {
+        if (img.src !== originalSrcs[i]) {
+          img.src = originalSrcs[i];
+        }
+      });
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!cardRef.current) return null;
+    setExporting(true);
+    try {
+      const dataUrl = await captureCardPng(cardRef.current);
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const cafeSlug = (selected?.cafes?.name || selected?.cafe_name || 'visit')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-');
+      const fileName = `cafestamp-${cafeSlug}-${template}.png`;
+
+      if (isIOSDevice()) {
+        const file = new File([blob], fileName, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'Café Stamp PNG',
+            files: [file],
+          });
+          return dataUrl;
+        }
+        const blobUrl = URL.createObjectURL(blob);
+        window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        return dataUrl;
+      }
+
+      const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.download = `cafestamp-${selected?.cafes?.name || selected?.cafe_name || 'visit'}-${template}.png`;
-      link.href = dataUrl;
+      link.href = blobUrl;
+      link.download = fileName;
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
       return dataUrl;
     } catch (err) {
-      console.error('Failed to generate image:', err);
-      alert('Could not export image. Please try again.');
+      if (err?.name !== 'AbortError') {
+        console.error('Failed to generate image:', err);
+        alert('Could not export image. Please try again.');
+      }
       return null;
     } finally {
       setExporting(false);
@@ -228,13 +313,7 @@ export default function ShareStudio({ entries, user }) {
     if (!cardRef.current) return;
     setExporting(true);
     try {
-      const dataUrl = await toPng(cardRef.current, {
-        cacheBust: true,
-        pixelRatio: 2,
-        skipFonts: true,
-        backgroundColor: '#fdfbf7',
-      });
-
+      const dataUrl = await captureCardPng(cardRef.current);
       const res = await fetch(dataUrl);
       const blob = await res.blob();
       const cafeTitle = selected?.cafes?.name || selected?.cafe_name || 'visit';
@@ -253,19 +332,17 @@ export default function ShareStudio({ entries, user }) {
           url: window.location.href,
         });
       } else {
-        handleDownload();
-        alert('Web Share is not supported on this browser. Card downloaded to your device!');
+        await handleDownload();
       }
     } catch (err) {
-      if (err.name !== 'AbortError') {
+      if (err?.name !== 'AbortError') {
         console.error('Error sharing:', err);
-        handleDownload();
+        await handleDownload();
       }
     } finally {
       setExporting(false);
     }
   };
-
   if (!entries.length) {
     return (
       <motion.div

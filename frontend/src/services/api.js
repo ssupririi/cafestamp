@@ -30,8 +30,16 @@ const normalizeEntryPayload = (entryData = {}) => {
       ? entryData.photo_url.trim()
       : photos[0] || '';
 
+  const cafeName =
+    typeof entryData.cafe_name === 'string' ? entryData.cafe_name.trim() : '';
+  const neighborhood =
+    typeof entryData.neighborhood === 'string' ? entryData.neighborhood.trim() : '';
+
   return {
     ...entryData,
+    cafe_name: cafeName,
+    neighborhood,
+    cafe_id: undefined,
     photos,
     photo_url: photoUrl,
   };

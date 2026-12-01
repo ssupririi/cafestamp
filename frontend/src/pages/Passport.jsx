@@ -164,25 +164,39 @@ export default function Passport({
 
   if (loading) {
     return (
-      <div className="min-w-0 w-full space-y-8 overflow-x-hidden">
-        <section className="grid overflow-hidden rounded-[28px] border-2 border-[#3e2723] bg-[#3e2723] p-2 shadow-xl md:grid-cols-2 md:p-2.5">
-          <div className="flex min-h-[480px] flex-col items-center justify-center rounded-l-[22px] bg-[#fdfbf7] p-6 text-center sm:p-8">
-            <div className="mb-4 animate-spin rounded-full border-2 border-[#3e2723] bg-[#f9e1e6] p-4 shadow-xs">
-              <Star className="h-8 w-8 fill-[#f9e1e6] text-[#3e2723]" />
+      <div className="min-w-0 w-full overflow-x-hidden">
+        <section className="grid overflow-hidden rounded-[24px] border-2 border-[#3e2723] bg-[#3e2723] p-1.5 shadow-xl sm:rounded-[28px] md:grid-cols-2 md:p-2.5">
+          {/* Left Page Loading — taller on mobile */}
+          <div className="relative flex min-h-[320px] flex-col items-center justify-center rounded-t-[18px] bg-[#fdfbf7] px-4 py-10 text-center sm:min-h-[400px] sm:p-8 md:min-h-[480px] md:rounded-l-[22px] md:rounded-tr-none">
+            <CornerHeart className="absolute left-3 top-3 sm:left-3.5 sm:top-3.5" />
+            <CornerHeart className="absolute right-3 top-3 sm:right-3.5 sm:top-3.5" />
+            <CornerHeart className="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-3.5" />
+            <CornerHeart className="absolute bottom-3 right-3 sm:bottom-3.5 sm:right-3.5" />
+
+            <div className="mb-3 animate-spin rounded-full border-2 border-[#3e2723] bg-[#f9e1e6] p-3.5 shadow-xs sm:mb-4 sm:p-4">
+              <Star className="h-6 w-6 fill-[#f9e1e6] text-[#3e2723] sm:h-8 sm:w-8" />
             </div>
-            <h3 className="font-display text-xl font-bold text-[#3e2723]">Opening your passport...</h3>
-            <p className="mt-1 font-type text-xs uppercase tracking-widest text-[#6d4c41]">
+            <h3 className="font-display text-lg font-bold text-[#3e2723] sm:text-xl">
+              Opening your passport...
+            </h3>
+            <p className="mt-1 font-type text-[11px] uppercase tracking-widest text-[#6d4c41] sm:text-xs">
               Fetching your coffee stamps &amp; memories
             </p>
           </div>
 
-          <div className="flex min-h-[480px] flex-col items-center justify-center rounded-r-[22px] bg-[#fdfbf7] p-6 text-center sm:p-8">
-            <div className="w-full max-w-xs space-y-3 rounded-2xl border border-[#3e2723]/30 bg-white p-6 shadow-xs">
-              <div className="flex h-32 items-center justify-center rounded-xl bg-[#f9e1e6]/60">
-                <Heart className="h-8 w-8 animate-pulse fill-[#f9e1e6] text-[#3e2723]" />
+          {/* Right Page Loading */}
+          <div className="relative flex min-h-[300px] flex-col items-center justify-center rounded-b-[18px] border-t border-[#3e2723]/20 bg-[#fdfbf7] px-4 py-6 text-center sm:p-8 md:min-h-[480px] md:rounded-r-[22px] md:rounded-bl-none md:border-l md:border-t-0">
+            <CornerHeart className="absolute left-3 top-3 sm:left-3.5 sm:top-3.5" />
+            <CornerHeart className="absolute right-3 top-3 sm:right-3.5 sm:top-3.5" />
+            <CornerHeart className="absolute bottom-3 left-3 sm:bottom-3.5 sm:left-3.5" />
+            <CornerHeart className="absolute bottom-3 right-3 sm:bottom-3.5 sm:right-3.5" />
+
+            <div className="w-full max-w-[240px] space-y-2.5 rounded-2xl border border-[#3e2723]/30 bg-white p-4 shadow-xs sm:max-w-xs sm:space-y-3 sm:p-6">
+              <div className="flex h-16 items-center justify-center rounded-xl bg-[#f9e1e6]/60 sm:h-32">
+                <Heart className="h-6 w-6 animate-pulse fill-[#f9e1e6] text-[#3e2723] sm:h-8 sm:w-8" />
               </div>
-              <div className="mx-auto h-4 w-3/4 rounded-full bg-[#3e2723]/15" />
-              <div className="mx-auto h-3 w-1/2 rounded-full bg-[#3e2723]/10" />
+              <div className="mx-auto h-3 w-3/4 rounded-full bg-[#3e2723]/15 sm:h-4" />
+              <div className="mx-auto h-2.5 w-1/2 rounded-full bg-[#3e2723]/10 sm:h-3" />
             </div>
           </div>
         </section>
