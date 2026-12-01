@@ -70,6 +70,49 @@ function TypePill({ children }) {
   );
 }
 
+function rasterizeSourceToCompactDataUrl(src, maxDim = 900) {
+  return new Promise((resolve) => {
+    if (!src) {
+      resolve(src);
+      return;
+    }
+
+    const img = new Image();
+    if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+      img.crossOrigin = 'anonymous';
+    }
+
+    img.onload = () => {
+      try {
+        let w = img.naturalWidth || img.width || 600;
+        let h = img.naturalHeight || img.height || 600;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
+      } catch {
+        resolve(src);
+      }
+    };
+
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
+
 export default function ShareStudio({ entries, user }) {
   const [selectedEntryId, setSelectedEntryId] = useState(entries[0]?.id || '');
   const [searchQuery, setSearchQuery] = useState('');
@@ -205,58 +248,70 @@ export default function ShareStudio({ entries, user }) {
     (/iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-  const fetchImageAsDataUrl = (url) =>
-    new Promise((resolve) => {
-      if (!url || url.startsWith('data:') || url.startsWith('blob:')) {
-        resolve(url);
-        return;
-      }
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
+  const fetchImageAsDataUrl = async (url) => {
+    if (!url) return url;
+
+    // Downscale existing data/blob URLs so iOS WebKit foreignObject never drops tall 9:16 images
+    if (url.startsWith('data:') || url.startsWith('blob:')) {
+      return rasterizeSourceToCompactDataUrl(url, 900);
+    }
+
+    try {
+      const response = await fetch(url, { mode: 'cors', cache: 'no-store' });
+      if (response.ok) {
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
         try {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.naturalWidth || img.width || 400;
-          canvas.height = img.naturalHeight || img.height || 400;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-          resolve(canvas.toDataURL('image/png'));
-        } catch {
-          resolve(url);
+          return await rasterizeSourceToCompactDataUrl(objectUrl, 900);
+        } finally {
+          URL.revokeObjectURL(objectUrl);
         }
-      };
-      img.onerror = () => resolve(url);
-      img.src = url;
-    });
+      }
+    } catch {
+      // Fall back to direct image element conversion below
+    }
+
+    return rasterizeSourceToCompactDataUrl(url, 900);
+  };
 
   const captureCardPng = async (node) => {
     const imgs = Array.from(node.querySelectorAll('img'));
-    const originalSrcs = imgs.map((img) => img.src);
+    const originalSrcs = imgs.map((img) => img.getAttribute('src'));
 
     await Promise.all(
       imgs.map(async (img) => {
-        if (img.src && !img.src.startsWith('data:') && !img.src.startsWith('blob:')) {
-          const dataUrl = await fetchImageAsDataUrl(img.src);
-          if (dataUrl && dataUrl.startsWith('data:')) {
-            img.src = dataUrl;
+        const currentSrc = img.currentSrc || img.getAttribute('src');
+        if (currentSrc) {
+          const compactDataUrl = await fetchImageAsDataUrl(currentSrc);
+          if (compactDataUrl && compactDataUrl.startsWith('data:')) {
+            img.setAttribute('src', compactDataUrl);
+            if (img.decode) {
+              await img.decode().catch(() => {});
+            }
           }
         }
       })
     );
 
+    const exportOptions = {
+      cacheBust: true,
+      pixelRatio: 2,
+      backgroundColor: '#fdfbf7',
+      imagePlaceholder:
+        'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZjllMWU2Ii8+PC9zdmc+',
+    };
+
     try {
-      return await toPng(node, {
-        cacheBust: true,
-        pixelRatio: 2,
-        skipFonts: true,
-        backgroundColor: '#fdfbf7',
-        imagePlaceholder:
-          'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMCIgaGVpZ2h0PSIxMCI+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjZjllMWU2Ii8+PC9zdmc+',
-      });
+      if (isIOSDevice()) {
+        await toPng(node, exportOptions).catch(() => {});
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      }
+      return await toPng(node, exportOptions);
     } finally {
       imgs.forEach((img, i) => {
-        if (img.src !== originalSrcs[i]) {
-          img.src = originalSrcs[i];
+        const orig = originalSrcs[i];
+        if (orig && img.getAttribute('src') !== orig) {
+          img.setAttribute('src', orig);
         }
       });
     }
@@ -343,6 +398,7 @@ export default function ShareStudio({ entries, user }) {
       setExporting(false);
     }
   };
+
   if (!entries.length) {
     return (
       <motion.div
@@ -638,7 +694,7 @@ export default function ShareStudio({ entries, user }) {
                           photoLayout === 'trio'
                             ? 'bg-[#3e2723] text-[#fdfbf7]'
                             : 'text-[#3e2723] hover:bg-white/70'
-                        }`}
+                      }`}
                       >
                         Trio
                       </button>

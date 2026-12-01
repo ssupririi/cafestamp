@@ -57,7 +57,7 @@ export default function ShareReceiptCard({
         backgroundImage:
           'radial-gradient(circle at 50% 0%, rgba(249,225,230,0.45), transparent 70%)',
       }}
-      className="flex h-full flex-col justify-between bg-[#fdfbf7] font-type text-[#3e2723]"
+      className="flex h-full flex-col justify-between bg-[#fdfbf7] font-type leading-normal text-[#3e2723]"
     >
       <div
         style={{
@@ -77,11 +77,11 @@ export default function ShareReceiptCard({
           <div className="text-center">
             <h3
               style={{ fontSize: 'clamp(15px, 4.6vw, 19px)' }}
-              className="font-display font-bold uppercase leading-none tracking-wider text-[#3e2723]"
+              className="truncate font-display font-bold uppercase leading-tight tracking-wider text-[#3e2723]"
             >
               {cafeDisplay}
             </h3>
-            <p className="mt-0.5 text-[7px] font-bold uppercase tracking-[0.22em] text-[#6d4c41]">
+            <p className="mt-0.5 whitespace-nowrap text-[7px] font-bold uppercase tracking-[0.22em] text-[#6d4c41]">
               CAFESTAMP • {formatDate(visitDate)}
             </p>
           </div>
@@ -89,22 +89,22 @@ export default function ShareReceiptCard({
           <div className="my-1 border-t border-dashed border-[#3e2723]/30" />
 
           {/* Single-Column Compact Rows */}
-          <div className="space-y-0.5 text-[8px] uppercase text-[#6d4c41]">
-            <div className="flex justify-between gap-2">
-              <span>GUEST:</span>
-              <span className="truncate font-bold text-[#3e2723]">
+          <div className="space-y-1 text-[8px] uppercase leading-normal text-[#6d4c41]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="shrink-0 whitespace-nowrap">GUEST:</span>
+              <span className="min-w-0 truncate font-bold text-[#3e2723]">
                 {(explorerName || 'EXPLORER').toUpperCase()}
               </span>
             </div>
-            <div className="flex justify-between gap-2">
-              <span>TREAT / DAY:</span>
-              <span className="truncate font-bold text-[#3e2723]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="shrink-0 whitespace-nowrap">TREAT / DAY:</span>
+              <span className="min-w-0 truncate font-bold text-[#3e2723]">
                 {entry.item_type || 'Coffee'} • Day {dayNumber}
               </span>
             </div>
-            <div className="flex justify-between gap-2">
-              <span>RATING:</span>
-              <span className="font-bold text-[#3e2723]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="shrink-0 whitespace-nowrap">RATING:</span>
+              <span className="shrink-0 whitespace-nowrap font-bold text-[#3e2723]">
                 {'★'.repeat(entry.rating || 0)} ({ratingNum.toFixed(1)}/5)
               </span>
             </div>
@@ -120,10 +120,12 @@ export default function ShareReceiptCard({
 
           {/* Highlighted Total + Tiny Barcode */}
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[8px] font-bold uppercase text-[#6d4c41]">TOTAL PAID</span>
+            <span className="shrink-0 whitespace-nowrap text-[8px] font-bold uppercase text-[#6d4c41]">
+              TOTAL PAID
+            </span>
             <span
               style={{ fontSize: 'clamp(12px, 3.6vw, 15px)' }}
-              className="font-display font-bold text-[#3e2723]"
+              className="shrink-0 whitespace-nowrap font-display font-bold text-[#3e2723]"
             >
               {hasPrice ? `₱${priceNum.toFixed(2)}` : '₱0.00'}
             </span>
@@ -137,7 +139,7 @@ export default function ShareReceiptCard({
                   'repeating-linear-gradient(90deg, #3e2723 0px, #3e2723 2px, transparent 2px, transparent 5px, #3e2723 5px, #3e2723 6px, transparent 6px, transparent 9px, #3e2723 9px, #3e2723 12px, transparent 12px, transparent 14px)',
               }}
             />
-            <p className="mt-0.5 text-[6.5px] tracking-[0.2em] text-[#6d4c41]">
+            <p className="mt-0.5 whitespace-nowrap text-[6.5px] tracking-[0.2em] text-[#6d4c41]">
               CAFESTAMP-{visitDate ? visitDate.replace(/-/g, '') : '2026'}
             </p>
           </div>
@@ -155,19 +157,19 @@ export default function ShareReceiptCard({
             <div className="text-center">
               <h3
                 style={{ fontSize: 'clamp(16px, 6vw, 24px)' }}
-                className="font-display font-bold uppercase leading-none tracking-wider text-[#3e2723]"
+                className="font-display font-bold uppercase leading-tight tracking-wider text-[#3e2723]"
               >
                 CAFESTAMP
               </h3>
               <p
                 style={{ fontSize: 'clamp(8px, 2.2vw, 10px)' }}
-                className="mt-0.5 font-bold uppercase tracking-[0.2em] text-[#6d4c41]"
+                className="mt-0.5 whitespace-nowrap font-bold uppercase tracking-[0.2em] text-[#6d4c41]"
               >
                 VISIT WRAP-UP
               </p>
               <p
                 style={{ fontSize: 'clamp(8px, 2.2vw, 10px)' }}
-                className="mt-1 uppercase text-[#6d4c41]"
+                className="mt-1 whitespace-nowrap uppercase text-[#6d4c41]"
               >
                 {formatDate(visitDate)}
               </p>
@@ -177,23 +179,23 @@ export default function ShareReceiptCard({
 
             <div
               style={{ fontSize: 'clamp(9px, 2.5vw, 11px)' }}
-              className="space-y-0.5 uppercase text-[#6d4c41]"
+              className="space-y-1 uppercase leading-normal text-[#6d4c41]"
             >
-              <div className="flex justify-between gap-2">
-                <span>ORDER FOR:</span>
-                <span className="truncate font-bold text-[#3e2723]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="shrink-0 whitespace-nowrap">ORDER FOR:</span>
+                <span className="min-w-0 truncate font-bold text-[#3e2723]">
                   {(explorerName || 'EXPLORER').toUpperCase()}
                 </span>
               </div>
-              <div className="flex justify-between gap-2">
-                <span>CAFÉ SPOT:</span>
-                <span className="max-w-[11rem] truncate font-bold text-[#3e2723]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="shrink-0 whitespace-nowrap">CAFÉ SPOT:</span>
+                <span className="min-w-0 max-w-[11rem] truncate font-bold text-[#3e2723]">
                   {cafeDisplay}
                 </span>
               </div>
-              <div className="flex justify-between gap-2">
-                <span>GO-TO ORDER:</span>
-                <span className="truncate">{entry.item_type || 'Coffee'}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="shrink-0 whitespace-nowrap">GO-TO ORDER:</span>
+                <span className="min-w-0 truncate">{entry.item_type || 'Coffee'}</span>
               </div>
             </div>
 
@@ -201,15 +203,15 @@ export default function ShareReceiptCard({
 
             <div
               style={{ fontSize: 'clamp(8px, 2.2vw, 10px)' }}
-              className="mb-1.5 flex justify-between font-bold text-[#6d4c41]"
+              className="mb-1.5 flex items-center justify-between gap-2 font-bold text-[#6d4c41]"
             >
-              <span>NO. &nbsp;CAFÉ / TREAT</span>
-              <span>PRICE</span>
+              <span className="whitespace-nowrap">NO. &nbsp;CAFÉ / TREAT</span>
+              <span className="shrink-0 whitespace-nowrap">PRICE</span>
             </div>
 
             <div
               style={{ fontSize: 'clamp(9px, 2.5vw, 11px)' }}
-              className="space-y-1"
+              className="space-y-1.5 leading-normal"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
@@ -218,12 +220,12 @@ export default function ShareReceiptCard({
                   </p>
                   <p
                     style={{ fontSize: 'clamp(8px, 2.2vw, 10px)' }}
-                    className="pl-4 text-[#6d4c41]"
+                    className="whitespace-nowrap pl-4 text-[#6d4c41]"
                   >
                     {entry.item_type} • Day {dayNumber} • {'★'.repeat(entry.rating || 0)}
                   </p>
                 </div>
-                <span className="shrink-0 font-bold text-[#3e2723]">
+                <span className="shrink-0 whitespace-nowrap font-bold text-[#3e2723]">
                   {hasPrice ? `₱${priceNum.toFixed(0)}` : '—'}
                 </span>
               </div>
@@ -249,22 +251,26 @@ export default function ShareReceiptCard({
 
             <div
               style={{ fontSize: 'clamp(9.5px, 2.6vw, 12px)' }}
-              className="space-y-1"
+              className="space-y-1.5 leading-normal"
             >
-              <div className="flex justify-between text-[#6d4c41]">
-                <span>VISIT COUNT:</span>
-                <span className="font-bold text-[#3e2723]">1</span>
+              <div className="flex items-center justify-between gap-2 text-[#6d4c41]">
+                <span className="shrink-0 whitespace-nowrap">VISIT COUNT:</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-[#3e2723]">1</span>
               </div>
-              <div className="flex justify-between text-[#6d4c41]">
-                <span>BEAN RATING:</span>
-                <span className="font-bold text-[#3e2723]">{ratingNum.toFixed(1)} / 5.0</span>
+              <div className="flex items-center justify-between gap-2 text-[#6d4c41]">
+                <span className="shrink-0 whitespace-nowrap">BEAN RATING:</span>
+                <span className="shrink-0 whitespace-nowrap font-bold text-[#3e2723]">
+                  {ratingNum.toFixed(1)} / 5.0
+                </span>
               </div>
               <div
                 style={{ fontSize: 'clamp(11px, 3vw, 14px)' }}
-                className="mt-1 flex justify-between pt-1 font-bold text-[#3e2723]"
+                className="mt-1 flex items-center justify-between gap-2 pt-1 font-bold text-[#3e2723]"
               >
-                <span>TOTAL PAID:</span>
-                <span>{hasPrice ? `₱${priceNum.toFixed(2)}` : '₱0.00'}</span>
+                <span className="shrink-0 whitespace-nowrap">TOTAL PAID:</span>
+                <span className="shrink-0 whitespace-nowrap">
+                  {hasPrice ? `₱${priceNum.toFixed(2)}` : '₱0.00'}
+                </span>
               </div>
             </div>
 
@@ -273,7 +279,7 @@ export default function ShareReceiptCard({
             <div className="pb-2 text-center">
               <p
                 style={{ fontSize: 'clamp(8px, 2.2vw, 10px)' }}
-                className="uppercase tracking-widest text-[#6d4c41]"
+                className="whitespace-nowrap uppercase tracking-widest text-[#6d4c41]"
               >
                 CARDHOLDER COPY • KEEP STAMPING
               </p>
@@ -288,7 +294,7 @@ export default function ShareReceiptCard({
               />
               <p
                 style={{ fontSize: 'clamp(7.5px, 2vw, 9px)' }}
-                className="mt-0.5 tracking-[0.25em] text-[#6d4c41]"
+                className="mt-0.5 whitespace-nowrap tracking-[0.25em] text-[#6d4c41]"
               >
                 CAFESTAMP-{visitDate ? visitDate.replace(/-/g, '') : '2026'}
               </p>

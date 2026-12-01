@@ -67,11 +67,13 @@ export default function ShareStampCard({
       >
         <span
           style={{ fontSize: isSquare ? '7.5px' : 'clamp(8px, 2.1vw, 9.5px)' }}
-          className="inline-flex items-center gap-1 rounded-full border border-[#3e2723]/40 bg-[#f9e1e6] px-2 py-0.5 uppercase tracking-[0.14em] text-[#3e2723]"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#3e2723]/40 bg-[#f9e1e6] px-2 py-0.5 uppercase tracking-[0.14em] text-[#3e2723]"
         >
           <Sparkles className="h-2.5 w-2.5" /> Stamp Card
         </span>
-        <span className="max-w-[8rem] truncate text-[#3e2723]">@{activeSocial}</span>
+        <span className="max-w-[8rem] truncate whitespace-nowrap text-[#3e2723]">
+          @{activeSocial}
+        </span>
       </div>
 
       {/* Single-Column Center Stack */}
@@ -98,7 +100,7 @@ export default function ShareStampCard({
         >
           <span
             style={{ fontSize: isSquare ? '7px' : 'clamp(7.5px, 2vw, 9px)' }}
-            className="inline-block rounded-full border border-[#3e2723]/35 bg-[#f9e1e6] px-2 py-0.5 font-type font-bold uppercase tracking-wider text-[#3e2723]"
+            className="inline-block whitespace-nowrap rounded-full border border-[#3e2723]/35 bg-[#f9e1e6] px-2 py-0.5 font-type font-bold uppercase tracking-wider text-[#3e2723]"
           >
             {entry.item_type || 'Coffee'}
           </span>
@@ -124,7 +126,7 @@ export default function ShareStampCard({
           style={{
             fontSize: isSquare ? '9px' : 'clamp(9.5px, 2.5vw, 12px)',
           }}
-          className="rounded-full border border-[#3e2723]/30 bg-white px-2.5 py-0.5 font-mono text-[#3e2723]"
+          className="whitespace-nowrap rounded-full border border-[#3e2723]/30 bg-white px-2.5 py-0.5 font-mono text-[#3e2723]"
         >
           {'★'.repeat(entry.rating || 5)}
         </div>
@@ -151,10 +153,10 @@ export default function ShareStampCard({
           paddingTop: isSquare ? '5px' : 'clamp(6px, 1.8vw, 10px)',
           fontSize: isSquare ? '7.5px' : 'clamp(8px, 2.2vw, 10px)',
         }}
-        className="relative z-10 flex shrink-0 items-center justify-between border-t border-[#3e2723]/25 font-type font-bold text-[#6d4c41]"
+        className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-t border-[#3e2723]/25 font-type font-bold text-[#6d4c41]"
       >
-        <span>{formatDate(entry.visit_date)}</span>
-        <span className="text-[#3e2723]">#CafeStampJourney</span>
+        <span className="shrink-0 whitespace-nowrap">{formatDate(entry.visit_date)}</span>
+        <span className="shrink-0 whitespace-nowrap text-[#3e2723]">#CafeStampJourney</span>
       </div>
     </div>
   );

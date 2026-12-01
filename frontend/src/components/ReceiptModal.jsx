@@ -72,12 +72,18 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
     if (!receiptRef.current || downloading) return;
     setDownloading(true);
     try {
-      const dataUrl = await toPng(receiptRef.current, {
+      const exportOptions = {
         cacheBust: true,
         pixelRatio: 2,
-        skipFonts: true,
         backgroundColor: '#fdfbf7',
-      });
+      };
+
+      if (isIOSDevice()) {
+        await toPng(receiptRef.current, exportOptions).catch(() => {});
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      }
+
+      const dataUrl = await toPng(receiptRef.current, exportOptions);
 
       const res = await fetch(dataUrl);
       const blob = await res.blob();
@@ -161,7 +167,7 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
         <div className="flex min-h-0 w-full flex-1 justify-center overflow-y-auto px-1 py-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-espresso/30">
           <div
             ref={receiptRef}
-            className="h-fit w-full max-w-xs border-2 border-espresso/20 bg-[#fdfbf7] px-6 py-7 font-type text-xs text-espresso shadow-md"
+            className="h-fit w-full max-w-xs border-2 border-espresso/20 bg-[#fdfbf7] px-6 py-7 font-type text-xs leading-normal text-espresso shadow-md"
             style={{
               backgroundImage:
                 'radial-gradient(circle at 50% 0%, rgba(249,225,230,0.45), transparent 70%)',
@@ -179,39 +185,41 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
             />
 
             <div className="text-center">
-              <h3 className="font-display text-2xl font-bold uppercase tracking-wider text-espresso">
+              <h3 className="font-display text-2xl font-bold uppercase leading-tight tracking-wider text-espresso">
                 CAFESTAMP
               </h3>
-              <p className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.2em] text-mocha">
+              <p className="mt-0.5 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.2em] text-mocha">
                 MONTHLY WRAP-UP
               </p>
-              <p className="mt-1 text-[10px] uppercase text-roast">{monthLabel}</p>
+              <p className="mt-1 whitespace-nowrap text-[10px] uppercase text-roast">{monthLabel}</p>
             </div>
 
             <div className="my-3 border-t border-dashed border-mocha/50" />
 
-            <div className="space-y-0.5 text-[11px] uppercase text-roast">
-              <div className="flex justify-between">
-                <span>ORDER FOR:</span>
-                <span className="font-bold text-espresso">{explorerName || 'EXPLORER'}</span>
+            <div className="space-y-1 text-[11px] uppercase leading-normal text-roast">
+              <div className="flex items-center justify-between gap-2">
+                <span className="shrink-0 whitespace-nowrap">ORDER FOR:</span>
+                <span className="min-w-0 truncate font-bold text-espresso">
+                  {explorerName || 'EXPLORER'}
+                </span>
               </div>
-              <div className="flex justify-between">
-                <span>TOP SPOT:</span>
-                <span className="max-w-[11rem] truncate font-bold text-espresso">
+              <div className="flex items-center justify-between gap-2">
+                <span className="shrink-0 whitespace-nowrap">TOP SPOT:</span>
+                <span className="min-w-0 max-w-[11rem] truncate font-bold text-espresso">
                   {stats.topCafe}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span>GO-TO ORDER:</span>
-                <span>{stats.topTreat}</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="shrink-0 whitespace-nowrap">GO-TO ORDER:</span>
+                <span className="min-w-0 truncate">{stats.topTreat}</span>
               </div>
             </div>
 
             <div className="my-3 border-t border-dashed border-mocha/50" />
 
-            <div className="mb-2 flex justify-between text-[10px] font-bold text-mocha">
-              <span>NO. &nbsp;CAFÉ / TREAT</span>
-              <span>PRICE</span>
+            <div className="mb-2 flex items-center justify-between gap-2 text-[10px] font-bold text-mocha">
+              <span className="whitespace-nowrap">NO. &nbsp;CAFÉ / TREAT</span>
+              <span className="shrink-0 whitespace-nowrap">PRICE</span>
             </div>
 
             {monthlyEntries.length === 0 ? (
@@ -219,7 +227,7 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
                 No café visits stamped in {monthLabel}.
               </p>
             ) : (
-              <ol className="space-y-2 text-[11px]">
+              <ol className="space-y-2.5 text-[11px] leading-normal">
                 {monthlyEntries.map((entry, idx) => {
                   const name = entry.cafes?.name || entry.cafe_name || 'Local Café';
                   const day = entry.visit_date ? entry.visit_date.slice(8, 10) : '--';
@@ -230,11 +238,11 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
                         <p className="truncate font-bold uppercase text-espresso">
                           {String(idx + 1).padStart(2, '0')}. {name}
                         </p>
-                        <p className="pl-5 text-[10px] text-mocha">
+                        <p className="whitespace-nowrap pl-5 text-[10px] text-mocha">
                           {entry.item_type} • Day {day} • {'★'.repeat(entry.rating || 0)}
                         </p>
                       </div>
-                      <span className="shrink-0 font-bold text-roast">
+                      <span className="shrink-0 whitespace-nowrap font-bold text-roast">
                         {hasPrice ? `₱${Number(entry.price).toFixed(0)}` : '—'}
                       </span>
                     </li>
@@ -245,25 +253,29 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
 
             <div className="my-3 border-t border-dashed border-mocha/50" />
 
-            <div className="space-y-1 text-xs">
-              <div className="flex justify-between text-[11px] text-roast">
-                <span>ITEM COUNT (VISITS):</span>
-                <span className="font-bold">{stats.totalVisits}</span>
+            <div className="space-y-1.5 text-xs leading-normal">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-roast">
+                <span className="shrink-0 whitespace-nowrap">ITEM COUNT (VISITS):</span>
+                <span className="shrink-0 whitespace-nowrap font-bold">{stats.totalVisits}</span>
               </div>
-              <div className="flex justify-between text-[11px] text-roast">
-                <span>AVG BEAN RATING:</span>
-                <span className="font-bold">{stats.avgRating} / 5.0</span>
+              <div className="flex items-center justify-between gap-2 text-[11px] text-roast">
+                <span className="shrink-0 whitespace-nowrap">AVG BEAN RATING:</span>
+                <span className="shrink-0 whitespace-nowrap font-bold">
+                  {stats.avgRating} / 5.0
+                </span>
               </div>
-              <div className="mt-1 flex justify-between pt-1 text-sm font-bold text-espresso">
-                <span>TOTAL SPENT:</span>
-                <span>{stats.hasAnyPrice ? `₱${stats.totalSpent.toFixed(2)}` : '₱0.00'}</span>
+              <div className="mt-1 flex items-center justify-between gap-2 pt-1 text-sm font-bold text-espresso">
+                <span className="shrink-0 whitespace-nowrap">TOTAL SPENT:</span>
+                <span className="shrink-0 whitespace-nowrap">
+                  {stats.hasAnyPrice ? `₱${stats.totalSpent.toFixed(2)}` : '₱0.00'}
+                </span>
               </div>
             </div>
 
             <div className="my-4 border-t border-dashed border-mocha/50" />
 
             <div className="text-center">
-              <p className="text-[10px] uppercase tracking-widest text-mocha">
+              <p className="whitespace-nowrap text-[10px] uppercase tracking-widest text-mocha">
                 CARDHOLDER COPY • KEEP STAMPING
               </p>
               <div
@@ -273,7 +285,7 @@ export default function ReceiptModal({ open, onClose, entries = [], explorerName
                     'repeating-linear-gradient(90deg, #3e2723 0px, #3e2723 2px, transparent 2px, transparent 5px, #3e2723 5px, #3e2723 6px, transparent 6px, transparent 9px, #3e2723 9px, #3e2723 12px, transparent 12px, transparent 14px)',
                 }}
               />
-              <p className="mt-1 text-[9px] tracking-[0.25em] text-mocha">
+              <p className="mt-1 whitespace-nowrap text-[9px] tracking-[0.25em] text-mocha">
                 CAFESTAMP-{selectedMonth.replace('-', '')}
               </p>
             </div>
