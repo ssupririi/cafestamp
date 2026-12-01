@@ -45,14 +45,16 @@ export default function PolaroidStack({ entry }) {
     }
   };
 
-  const Icon = ITEM_ICONS[entry.item_type] || ITEM_ICONS.Coffee;
+  const iconEmoji = ITEM_ICONS[entry.item_type] || ITEM_ICONS.Coffee;
 
   if (count === 0) {
     return (
       <div className="polaroid mx-auto w-full max-w-[260px] sm:max-w-xs -rotate-1 sm:-rotate-2 bg-white p-2.5 sm:p-3 pb-4 shadow-sm">
         <div className="aspect-square w-full overflow-hidden">
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-mist text-latte">
-            <Icon className="h-10 w-10" />
+            <span className="text-4xl leading-none" role="img" aria-label={entry.item_type || 'Coffee'}>
+              {iconEmoji}
+            </span>
             <span className="text-xs">No photo yet</span>
           </div>
         </div>
