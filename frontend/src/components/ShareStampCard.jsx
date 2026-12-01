@@ -52,6 +52,7 @@ export default function ShareStampCard({
         padding: isSquare
           ? 'clamp(10px, 3vw, 15px)'
           : 'clamp(12px, 4.2vw, 20px)',
+        borderRadius: '14px',
       }}
       className="relative flex h-full flex-col justify-between bg-[#fdfbf7]"
     >
@@ -66,7 +67,10 @@ export default function ShareStampCard({
         className="relative z-10 flex shrink-0 items-center justify-between border-b border-[#3e2723]/25 font-type font-bold text-[#6d4c41]"
       >
         <span
-          style={{ fontSize: isSquare ? '7.5px' : 'clamp(8px, 2.1vw, 9.5px)' }}
+          style={{
+            fontSize: isSquare ? '7.5px' : 'clamp(8px, 2.1vw, 9.5px)',
+            borderRadius: '9999px',
+          }}
           className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#3e2723]/40 bg-[#f9e1e6] px-2 py-0.5 uppercase tracking-[0.14em] text-[#3e2723]"
         >
           <Sparkles className="h-2.5 w-2.5" /> Stamp Card
@@ -95,11 +99,15 @@ export default function ShareStampCard({
             paddingRight: isSquare ? '10px' : 'clamp(8px, 2.6vw, 12px)',
             paddingTop: isSquare ? '5px' : 'clamp(5px, 1.5vw, 8px)',
             paddingBottom: isSquare ? '5px' : 'clamp(5px, 1.5vw, 8px)',
+            borderRadius: '12px',
           }}
-          className="w-full max-w-[265px] rounded-xl border border-[#3e2723]/30 bg-white/90 shadow-2xs"
+          className="w-full max-w-[265px] rounded-xl border border-[#3e2723]/30 bg-white/90"
         >
           <span
-            style={{ fontSize: isSquare ? '7px' : 'clamp(7.5px, 2vw, 9px)' }}
+            style={{
+              fontSize: isSquare ? '7px' : 'clamp(7.5px, 2vw, 9px)',
+              borderRadius: '9999px',
+            }}
             className="inline-block whitespace-nowrap rounded-full border border-[#3e2723]/35 bg-[#f9e1e6] px-2 py-0.5 font-type font-bold uppercase tracking-wider text-[#3e2723]"
           >
             {entry.item_type || 'Coffee'}
@@ -125,6 +133,7 @@ export default function ShareStampCard({
         <div
           style={{
             fontSize: isSquare ? '9px' : 'clamp(9.5px, 2.5vw, 12px)',
+            borderRadius: '9999px',
           }}
           className="whitespace-nowrap rounded-full border border-[#3e2723]/30 bg-white px-2.5 py-0.5 font-mono text-[#3e2723]"
         >
@@ -139,6 +148,7 @@ export default function ShareStampCard({
               paddingTop: isSquare ? '4px' : 'clamp(4px, 1.3vw, 7px)',
               paddingBottom: isSquare ? '4px' : 'clamp(4px, 1.3vw, 7px)',
               fontSize: isSquare ? '8px' : 'clamp(8.5px, 2.4vw, 10.5px)',
+              borderRadius: '12px',
             }}
             className="line-clamp-2 max-w-[265px] rounded-xl border border-[#3e2723]/25 bg-white/85 font-type italic leading-snug text-[#3e2723]"
           >

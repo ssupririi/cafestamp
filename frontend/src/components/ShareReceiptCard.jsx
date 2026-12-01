@@ -54,10 +54,11 @@ export default function ShareReceiptCard({
         fontSize: isSquare
           ? 'clamp(7.5px, 2.2vw, 9.5px)'
           : 'clamp(9px, 3vw, 12px)',
+        borderRadius: '14px',
         backgroundImage:
           'radial-gradient(circle at 50% 0%, rgba(249,225,230,0.45), transparent 70%)',
       }}
-      className="flex h-full flex-col justify-between bg-[#fdfbf7] font-type leading-normal text-[#3e2723]"
+      className="flex h-full flex-col justify-between overflow-hidden bg-[#fdfbf7] font-type leading-normal text-[#3e2723]"
     >
       <div
         style={{

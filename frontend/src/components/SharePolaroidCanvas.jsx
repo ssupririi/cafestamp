@@ -190,19 +190,27 @@ export default function SharePolaroidCanvas({
       >
         {layoutPhotos.length === 0 ? (
           <div
-            style={{ width: `${polaroidWidth}px`, transform: 'rotate(1deg)' }}
-            className="polaroid relative"
+            style={{ width: `${polaroidWidth}px`, transform: 'rotate(1deg)', boxShadow: 'none' }}
+            className="relative"
           >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1.5 rounded-xl bg-[#3e2723]/14"
+              style={{ borderRadius: '12px' }}
+              className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 bg-[#3e2723]/15"
             />
-            <div className="relative rounded-xl border border-[#3e2723]/30 bg-white p-2 pb-2.5">
+            <div
+              style={{ borderRadius: '12px' }}
+              className="relative border border-[#3e2723]/30 bg-white p-2 pb-2.5"
+            >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-2 left-1/2 z-20 h-3 w-12 -translate-x-1/2 -rotate-2 rounded-xs border border-[#3e2723]/30 bg-[#f9e1e6]"
+                style={{ borderRadius: '2px' }}
+                className="pointer-events-none absolute -top-2 left-1/2 z-20 h-3 w-12 -translate-x-1/2 -rotate-2 border border-[#3e2723]/30 bg-[#f9e1e6]"
               />
-              <div className={`w-full overflow-hidden rounded-lg bg-[#f9e1e6]/45 ${frameAspectClass}`}>
+              <div
+                style={{ borderRadius: '8px' }}
+                className={`w-full overflow-hidden bg-[#f9e1e6]/45 ${frameAspectClass}`}
+              >
                 <div className="flex h-full w-full items-center justify-center text-[#6d4c41]">
                   <Camera className="h-8 w-8" strokeWidth={1.5} />
                 </div>
@@ -240,26 +248,33 @@ export default function SharePolaroidCanvas({
                   width: `${polaroidWidth}px`,
                   transform: `translate(${pos.x}px, ${pos.y}px) rotate(${pos.rot}deg)`,
                   zIndex: 10 + i,
+                  boxShadow: 'none',
                 }}
-                className={`polaroid ${
+                className={`${
                   photoLayout === 'single' ? 'relative' : 'absolute'
                 } cursor-grab select-none touch-none active:cursor-grabbing`}
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1.5 rounded-xl bg-[#3e2723]/14"
+                  style={{ borderRadius: '12px' }}
+                  className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 bg-[#3e2723]/15"
                 />
 
                 <div
-                  className={`relative rounded-xl border border-[#3e2723]/30 bg-white ${
+                  style={{ borderRadius: '12px' }}
+                  className={`relative border border-[#3e2723]/30 bg-white ${
                     isSquare ? 'p-1.5 pb-2' : 'p-2 pb-2.5 sm:p-2.5 sm:pb-3'
                   }`}
                 >
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -top-2 left-1/2 z-20 h-3 w-12 -translate-x-1/2 -rotate-2 rounded-xs border border-[#3e2723]/30 bg-[#f9e1e6]"
+                    style={{ borderRadius: '2px' }}
+                    className="pointer-events-none absolute -top-2 left-1/2 z-20 h-3 w-12 -translate-x-1/2 -rotate-2 border border-[#3e2723]/30 bg-[#f9e1e6]"
                   />
-                  <div className={`w-full overflow-hidden rounded-lg bg-[#f9e1e6]/45 ${frameAspectClass}`}>
+                  <div
+                    style={{ borderRadius: '8px' }}
+                    className={`w-full overflow-hidden bg-[#f9e1e6]/45 ${frameAspectClass}`}
+                  >
                     <img
                       src={item.src}
                       alt={`${cafeDisplay} photo ${item.photoIndex + 1}`}

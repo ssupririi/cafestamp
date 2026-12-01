@@ -578,6 +578,7 @@ export default function ShareStudio({ entries, user }) {
             }`}
             style={{
               maxWidth: `${previewMaxWidth}px`,
+              borderRadius: '16px',
               backgroundColor: '#fdfbf7',
               backgroundImage:
                 cardTheme === 'receipt'
