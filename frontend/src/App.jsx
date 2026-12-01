@@ -245,6 +245,41 @@ export default function App() {
     user_metadata: { explorer_name: explorerName },
   };
 
+    // Temporary iOS diagnostic overlay — remove once fixed
+  if (typeof window !== 'undefined') {
+    const showIOSError = (label, detail) => {
+      let box = document.getElementById('ios-debug-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'ios-debug-box';
+        Object.assign(box.style, {
+          position: 'fixed',
+          inset: '16px',
+          zIndex: '999999',
+          background: '#fdfbf7',
+          color: '#3e2723',
+          border: '3px solid #b91c1c',
+          borderRadius: '16px',
+          padding: '16px',
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          overflow: 'auto',
+          whiteSpace: 'pre-wrap',
+        });
+        document.body.appendChild(box);
+      }
+      box.textContent += `[${label}]\n${detail}\n\n`;
+    };
+
+    window.addEventListener('error', (e) => {
+      showIOSError('JS Error', `${e.message}\n${e.filename}:${e.lineno}`);
+    });
+
+    window.addEventListener('unhandledrejection', (e) => {
+      showIOSError('Promise Error', String(e.reason?.stack || e.reason));
+    });
+  }
+
   return (
     <div className="min-h-dvh bg-gradient-to-b from-[#f9e1e6]/55 via-[#fdfbf7] to-[#fdfbf7] text-[#3e2723] selection:bg-[#f9e1e6]">
       <Navbar
