@@ -188,14 +188,14 @@ export default function EditEntryModal({ open, entry, onClose, onUpdate }) {
             </div>
           </div>
 
-          <div className="grid min-w-0 grid-cols-3 gap-2">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)_minmax(0,0.88fr)] gap-1.5 sm:grid-cols-3 sm:gap-2.5">
             <div className="min-w-0">
               <label className="mb-1 block truncate font-bold text-[#3e2723]">Visit Date</label>
               <input
                 type="date"
                 value={visitDate}
                 onChange={(e) => setVisitDate(e.target.value)}
-                className="min-w-0 w-full rounded-xl border-2 border-[#3e2723] bg-white px-2 py-2 text-[11px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
+                className="block min-w-0 w-full max-w-full overflow-hidden rounded-xl border-2 border-[#3e2723] bg-white px-1.5 py-2 text-[10px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
               />
             </div>
             <div className="min-w-0">
@@ -203,7 +203,7 @@ export default function EditEntryModal({ open, entry, onClose, onUpdate }) {
               <select
                 value={itemType}
                 onChange={(e) => setItemType(e.target.value)}
-                className="min-w-0 w-full rounded-xl border-2 border-[#3e2723] bg-white px-2 py-2 text-[11px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
+                className="block min-w-0 w-full max-w-full rounded-xl border-2 border-[#3e2723] bg-white px-1.5 py-2 text-[10px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
               >
                 {ITEM_TYPES.map((type) => (
                   <option key={type} value={type}>
@@ -221,7 +221,7 @@ export default function EditEntryModal({ open, entry, onClose, onUpdate }) {
                 placeholder="0.00"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="min-w-0 w-full rounded-xl border-2 border-[#3e2723] bg-white px-2 py-2 text-[11px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
+                className="block min-w-0 w-full max-w-full rounded-xl border-2 border-[#3e2723] bg-white px-1.5 py-2 text-[10px] text-[#3e2723] focus:outline-none sm:px-2.5 sm:text-xs"
               />
             </div>
           </div>
