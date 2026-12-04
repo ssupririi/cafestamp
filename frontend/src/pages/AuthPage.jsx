@@ -1,6 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Coffee, Compass, KeyRound, Mail, User } from 'lucide-react';
+import { Check, Coffee, Compass, KeyRound, Mail, User } from 'lucide-react';
 import { supabase } from '../services/supabase';
+
+const PASSWORD_RULES = [
+  {
+    id: 'length',
+    label: 'At least 8 characters',
+    test: (pwd) => pwd.length >= 8,
+  },
+  {
+    id: 'number',
+    label: 'At least 1 number (0–9)',
+    test: (pwd) => /\d/.test(pwd),
+  },
+  {
+    id: 'symbol',
+    label: 'At least 1 symbol (!@#$%^&*)',
+    test: (pwd) => /[^A-Za-z0-9]/.test(pwd),
+  },
+];
 
 export default function AuthPage({ initialMode = 'login', isModal = false }) {
   const [isSignUp, setIsSignUp] = useState(initialMode === 'signup');
@@ -19,9 +37,18 @@ export default function AuthPage({ initialMode = 'login', isModal = false }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
     setMessage('');
+
+    if (isSignUp) {
+      const failedRule = PASSWORD_RULES.find((rule) => !rule.test(password));
+      if (failedRule) {
+        setError(`Password requirement not met: ${failedRule.label.toLowerCase()}.`);
+        return;
+      }
+    }
+
+    setLoading(true);
 
     try {
       if (isSignUp) {
@@ -165,13 +192,40 @@ export default function AuthPage({ initialMode = 'login', isModal = false }) {
                 id="password"
                 type="password"
                 required
-                minLength={6}
+                minLength={isSignUp ? 8 : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 className="w-full rounded-xl border-2 border-vintage bg-white py-2 pl-9 pr-3 text-xs sm:text-sm text-espresso focus:border-espresso focus:outline-none"
               />
             </div>
+
+            {isSignUp && (
+              <ul className="mt-2 space-y-1 rounded-xl border border-espresso/20 bg-white/75 px-3 py-2 text-[11px]">
+                {PASSWORD_RULES.map((rule) => {
+                  const passed = rule.test(password);
+                  return (
+                    <li
+                      key={rule.id}
+                      className={`flex items-center gap-1.5 transition-colors ${
+                        passed ? 'font-bold text-[#4a6b4a]' : 'text-mocha'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border ${
+                          passed
+                            ? 'border-[#688e68] bg-[#688e68] text-white'
+                            : 'border-mocha/40 bg-transparent'
+                        }`}
+                      >
+                        {passed && <Check className="h-2.5 w-2.5" strokeWidth={3} />}
+                      </span>
+                      <span>{rule.label}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
 
           <button

@@ -1,4 +1,3 @@
-// Coffee-bean rating glyphs (1 to 5 beans)
 export function Bean({ filled, size = 18 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
